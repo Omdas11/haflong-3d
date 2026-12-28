@@ -1,0 +1,2649 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.3.6",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-28T09:31:49Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 245729854,
+  "lat": 25.1645049,
+  "lon": 93.0175990,
+  "tags": {
+    "GNS:dsg_code": "PPL",
+    "GNS:dsg_name": "populated place",
+    "GNS:id": "-2096996",
+    "GNS:modify_date": "2012-09-10T00:00:00.000Z",
+    "GNS:uni": "-2911597;-2911596",
+    "alt_name": "Haflang;Hāflong",
+    "alt_name:eo": "Haflang",
+    "name": "Haflong",
+    "name:en": "Haflong",
+    "place": "town",
+    "source:gnsdata": "geonames.mil (GNS) country file 20244050",
+    "wikidata": "Q1026900",
+    "wikipedia": "en:Haflong"
+  }
+},
+{
+  "type": "node",
+  "id": 2081915230,
+  "lat": 25.1418752,
+  "lon": 93.0295165,
+  "tags": {
+    "name": "BG Tunnel No.9",
+    "portal": "yes",
+    "survey:date": "2022-11-30"
+  }
+},
+{
+  "type": "node",
+  "id": 2081915256,
+  "lat": 25.1480102,
+  "lon": 93.0320565,
+  "tags": {
+    "name": "New Haflong",
+    "name:as": "নিউ হাফলং",
+    "name:hi": "न्यू हाफलंग",
+    "network": "IR",
+    "operator": "NFR",
+    "public_transport": "station",
+    "railway": "station",
+    "ref": "NHLG",
+    "wikidata": "Q58814874",
+    "wikipedia": "en:New Haflong railway station"
+  }
+},
+{
+  "type": "node",
+  "id": 6240646617,
+  "lat": 25.1751505,
+  "lon": 93.0108011,
+  "tags": {
+    "junction": "yes",
+    "name": "New Kunjung"
+  }
+},
+{
+  "type": "node",
+  "id": 7540578861,
+  "lat": 25.1579664,
+  "lon": 93.0230662,
+  "tags": {
+    "addr:district": "Dima Hassao",
+    "addr:full": "Bhanjyang Basti, Songpijaang",
+    "addr:postcode": "788819",
+    "addr:state": "Assam",
+    "amenity": "health_post",
+    "description": "Sub Center",
+    "healthcare": "centre",
+    "name": "Songpijang Sub Center",
+    "source": "Local Knowledge"
+  }
+},
+{
+  "type": "node",
+  "id": 7540578881,
+  "lat": 25.1672497,
+  "lon": 93.0128173,
+  "tags": {
+    "addr:district": "Dima Hassao",
+    "addr:full": "Rk Mission Road, Haflong East, Haflong",
+    "addr:postcode": "788819",
+    "addr:state": "Assam",
+    "amenity": "hospital",
+    "name": "Holy Spirit Hospital, Haflong",
+    "source": "Local Knowledge"
+  }
+},
+{
+  "type": "node",
+  "id": 7540578883,
+  "lat": 25.1685298,
+  "lon": 93.0181428,
+  "tags": {
+    "addr:district": "Dima Hassao",
+    "addr:full": "Hagjer Nagar, Haflong",
+    "addr:postcode": "788819",
+    "addr:state": "Assam",
+    "description": "Urban Health Centre",
+    "healthcare": "centre",
+    "name": "Urban Health Centre, Haflong",
+    "source": "Local Knowledge"
+  }
+},
+{
+  "type": "node",
+  "id": 7540578950,
+  "lat": 25.1715158,
+  "lon": 93.0153526,
+  "tags": {
+    "addr:district": "Dima Hassao",
+    "addr:full": "First Floor Shop No.2, Opp. Traffic Police Point, Haflong",
+    "addr:postcode": "788819",
+    "addr:state": "Assam",
+    "amenity": "dentist",
+    "name": "Royal Smile Dental Care",
+    "source": "Local Knowledge"
+  }
+},
+{
+  "type": "node",
+  "id": 10221714218,
+  "lat": 25.1656751,
+  "lon": 93.0162682,
+  "tags": {
+    "man_made": "haflong hanging bridge",
+    "name": "Hanging Bridge",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221736417,
+  "lat": 25.1712468,
+  "lon": 93.0134128,
+  "tags": {
+    "amenity": "townhall",
+    "name": "Town Razee Community Hall",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832426,
+  "lat": 25.1691732,
+  "lon": 93.0166738,
+  "tags": {
+    "amenity": "parking",
+    "name": "Lal Field/Parking Lot",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832427,
+  "lat": 25.1674339,
+  "lon": 93.0180307,
+  "tags": {
+    "amenity": "bank",
+    "name": "SBI",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832428,
+  "lat": 25.1671758,
+  "lon": 93.0187648,
+  "tags": {
+    "name": "DC Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832429,
+  "lat": 25.1661931,
+  "lon": 93.0207261,
+  "tags": {
+    "name": "Tourist Lodge",
+    "survey:date": "2022-11-28",
+    "tourism": "apartment"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832430,
+  "lat": 25.1612485,
+  "lon": 93.0182669,
+  "tags": {
+    "name": "Autonomous Council",
+    "office": "government",
+    "survey:date": "2022-11-28",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832431,
+  "lat": 25.1601805,
+  "lon": 93.0175856,
+  "tags": {
+    "amenity": "fuel",
+    "name": "Indian Oil",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832519,
+  "lat": 25.1837207,
+  "lon": 93.0141710,
+  "tags": {
+    "amenity": "marketplace",
+    "name": "Sarkari Bagan Market",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832523,
+  "lat": 25.1724977,
+  "lon": 93.0176976,
+  "tags": {
+    "amenity": "college",
+    "name": "Haflong Govt. College",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832524,
+  "lat": 25.1680766,
+  "lon": 93.0190969,
+  "tags": {
+    "amenity": "police",
+    "name": "Haflong Police Station",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832525,
+  "lat": 25.1678096,
+  "lon": 93.0182116,
+  "tags": {
+    "name": "Besheng Mart",
+    "shop": "mall",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832526,
+  "lat": 25.1678476,
+  "lon": 93.0175370,
+  "tags": {
+    "name": "Traffic Police Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832619,
+  "lat": 25.1685075,
+  "lon": 93.0004272,
+  "tags": {
+    "leisure": "outdoor_seating",
+    "name": "Mazangdi Hading",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832622,
+  "lat": 25.1849977,
+  "lon": 93.0122268,
+  "tags": {
+    "leisure": "pitch",
+    "name": "Lower Topodisa Field",
+    "sport": "soccer",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832623,
+  "lat": 25.1826536,
+  "lon": 93.0146961,
+  "tags": {
+    "name": "Sengya Sambhudan College",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832626,
+  "lat": 25.1698489,
+  "lon": 93.0147048,
+  "tags": {
+    "name": "Govt. Girls Higher Secondary School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832627,
+  "lat": 25.1739713,
+  "lon": 93.0134109,
+  "tags": {
+    "name": "Ruina Gas Agency",
+    "shop": "gas",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832628,
+  "lat": 25.1730430,
+  "lon": 93.0150161,
+  "tags": {
+    "name": "Family Mart India",
+    "shop": "mall",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832629,
+  "lat": 25.1691743,
+  "lon": 93.0175955,
+  "tags": {
+    "amenity": "post_office",
+    "name": "Haflong Post Office",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832632,
+  "lat": 25.1631023,
+  "lon": 93.0177649,
+  "tags": {
+    "artwork_type": "statue",
+    "name": "Mahatma Ghandi",
+    "survey:date": "2022-11-28",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832633,
+  "lat": 25.1561556,
+  "lon": 93.0213342,
+  "tags": {
+    "amenity": "marketplace",
+    "name": "Mahadev tilla",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221832634,
+  "lat": 25.1442110,
+  "lon": 93.0232338,
+  "tags": {
+    "artwork_type": "statue",
+    "name": "Rani Gaidinliu Statue",
+    "survey:date": "2022-11-28",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 10221836217,
+  "lat": 25.1706054,
+  "lon": 93.0081741,
+  "tags": {
+    "leisure": "pitch",
+    "name": "Dibarai field",
+    "sport": "soccer",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221836218,
+  "lat": 25.1726446,
+  "lon": 93.0086726,
+  "tags": {
+    "leisure": "fishing",
+    "name": "Dibarai Lake",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221836219,
+  "lat": 25.1775908,
+  "lon": 93.0031977,
+  "tags": {
+    "entrance": "yes",
+    "name": "Sibaraipur",
+    "place": "suburb",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10221836221,
+  "lat": 25.1699713,
+  "lon": 93.0151503,
+  "tags": {
+    "artwork_type": "statue",
+    "name": "Sengya Sambhudan",
+    "survey:date": "2022-11-28",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 10221836222,
+  "lat": 25.1601572,
+  "lon": 93.0149798,
+  "tags": {
+    "name": "New Trave Counter",
+    "office": "travel_agent",
+    "survey:date": "2022-11-28",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10221836223,
+  "lat": 25.1551099,
+  "lon": 93.0228175,
+  "tags": {
+    "name": "Boro Haflong",
+    "survey:date": "2022-11-28",
+    "tourism": "boro haflong"
+  }
+},
+{
+  "type": "node",
+  "id": 10221836417,
+  "lat": 25.1725369,
+  "lon": 93.0156167,
+  "tags": {
+    "amenity": "townhall",
+    "name": "Cultural Institute Hall",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222738818,
+  "lat": 25.1653132,
+  "lon": 93.0166210,
+  "tags": {
+    "leisure": "park",
+    "name": "Rock Garden",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222738819,
+  "lat": 25.1791247,
+  "lon": 93.0044531,
+  "tags": {
+    "amenity": "atm",
+    "name": "Atm",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222738820,
+  "lat": 25.1685891,
+  "lon": 93.0177926,
+  "tags": {
+    "artwork_type": "statue",
+    "name": "Veer Dimalik",
+    "survey:date": "2022-11-28",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 10222738821,
+  "lat": 25.1661929,
+  "lon": 93.0186614,
+  "tags": {
+    "name": "Don Bosco School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10222740917,
+  "lat": 25.1636401,
+  "lon": 93.0181871,
+  "tags": {
+    "garden:type": "botanical",
+    "leisure": "garden",
+    "name": "Botanical Garden",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222740918,
+  "lat": 25.1641039,
+  "lon": 93.0176653,
+  "tags": {
+    "leisure": "park",
+    "name": "Children Park",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222740919,
+  "lat": 25.1759986,
+  "lon": 93.0162087,
+  "tags": {
+    "name": "Synod View Point",
+    "survey:date": "2022-11-28",
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10222740920,
+  "lat": 25.1779684,
+  "lon": 93.0119820,
+  "tags": {
+    "name": "Power House",
+    "office": "energy_supplier",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222740921,
+  "lat": 25.1790864,
+  "lon": 93.0129066,
+  "tags": {
+    "name": "ASTC Bus Stand",
+    "office": "travel_agent",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222740922,
+  "lat": 25.1797324,
+  "lon": 93.0115688,
+  "tags": {
+    "amenity": "fuel",
+    "name": "NRL",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222740923,
+  "lat": 25.1827055,
+  "lon": 93.0137098,
+  "tags": {
+    "amenity": "bank",
+    "name": "Langpi Dehangi",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222741017,
+  "lat": 25.1839860,
+  "lon": 93.0138221,
+  "tags": {
+    "amenity": "atm",
+    "name": "SBI",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222741018,
+  "lat": 25.1869072,
+  "lon": 93.0065162,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Lodi Presbyterian Church",
+    "religion": "christian",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222741019,
+  "lat": 25.1756406,
+  "lon": 93.0156267,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Synod Presbyterian Church",
+    "religion": "christian",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222741117,
+  "lat": 25.1841333,
+  "lon": 93.0038843,
+  "tags": {
+    "leisure": "pitch",
+    "name": "Lodi Field",
+    "sport": "soccer",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222741118,
+  "lat": 25.1845051,
+  "lon": 93.0011883,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Devi Mandir",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222755617,
+  "lat": 25.1475100,
+  "lon": 93.0265810,
+  "tags": {
+    "name": "Abraham View Point",
+    "survey:date": "2022-11-28",
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10222755917,
+  "lat": 25.1634969,
+  "lon": 93.0198074,
+  "tags": {
+    "amenity": "police",
+    "name": "SP Office",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222792417,
+  "lat": 25.1726021,
+  "lon": 93.0120159,
+  "tags": {
+    "amenity": "fuel",
+    "name": "ESSAR",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222792418,
+  "lat": 25.1874836,
+  "lon": 93.0184293,
+  "tags": {
+    "amenity": "fuel",
+    "name": "Assam Oil",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222796417,
+  "lat": 25.1718552,
+  "lon": 93.0086431,
+  "tags": {
+    "amenity": "school",
+    "name": "Dibarai High School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222800618,
+  "lat": 25.1821635,
+  "lon": 93.0111217,
+  "tags": {
+    "amenity": "hospital",
+    "healthcare": "hospital",
+    "name": "Haflong Civil Hospital",
+    "survey:date": "2022-11-28",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10222800619,
+  "lat": 25.1794775,
+  "lon": 93.0086188,
+  "tags": {
+    "amenity": "community_centre",
+    "name": "Surat Nagar Community Hall",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222803717,
+  "lat": 25.1809070,
+  "lon": 93.0098019,
+  "tags": {
+    "amenity": "hospital",
+    "healthcare": "hospital",
+    "name": "TB Hospital",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222803720,
+  "lat": 25.1694896,
+  "lon": 93.0161488,
+  "tags": {
+    "amenity": "bank",
+    "name": "SBI Branch",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222803817,
+  "lat": 25.1810738,
+  "lon": 93.0091065,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Longmang Presbyterian Church",
+    "religion": "christian",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222803818,
+  "lat": 25.1813592,
+  "lon": 93.0076584,
+  "tags": {
+    "name": "Longmang High School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222803819,
+  "lat": 25.1782753,
+  "lon": 93.0048199,
+  "tags": {
+    "artwork_type": "statue",
+    "name": "Bhanu Chowk",
+    "survey:date": "2022-11-28",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 10222803820,
+  "lat": 25.1745297,
+  "lon": 93.0139660,
+  "tags": {
+    "name": "Synod School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222805817,
+  "lat": 25.1806248,
+  "lon": 93.0067129,
+  "tags": {
+    "amenity": "community_centre",
+    "name": "Topodisa Community Hall",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222805818,
+  "lat": 25.1751290,
+  "lon": 93.0155777,
+  "tags": {
+    "name": "Delhivery",
+    "shop": "outpost",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222805823,
+  "lat": 25.1696528,
+  "lon": 93.0161856,
+  "tags": {
+    "amenity": "atm",
+    "name": "UBI",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222809618,
+  "lat": 25.1698205,
+  "lon": 93.0160822,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Jagganath Mandir",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222809619,
+  "lat": 25.1687299,
+  "lon": 93.0189772,
+  "tags": {
+    "amenity": "fire_station",
+    "name": "Fire Brigade",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222809620,
+  "lat": 25.1694298,
+  "lon": 93.0170996,
+  "tags": {
+    "amenity": "taxi",
+    "name": "Auto Stand",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222809621,
+  "lat": 25.1695522,
+  "lon": 93.0150673,
+  "tags": {
+    "amenity": "bank",
+    "name": "Bank of India",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222810018,
+  "lat": 25.1753982,
+  "lon": 93.0175632,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Pentecostal Church",
+    "religion": "christian",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222819117,
+  "lat": 25.1701112,
+  "lon": 93.0157160,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Shiv Mandir",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222819118,
+  "lat": 25.1709898,
+  "lon": 93.0162012,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Majid",
+    "religion": "muslim",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222819217,
+  "lat": 25.1680219,
+  "lon": 93.0185974,
+  "tags": {
+    "amenity": "bank",
+    "name": "ICICI",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222819317,
+  "lat": 25.1740793,
+  "lon": 93.0173039,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Kalibari",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875617,
+  "lat": 25.1852859,
+  "lon": 93.0092842,
+  "tags": {
+    "amenity": "community_centre",
+    "name": "Topodisa Club",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875618,
+  "lat": 25.1844969,
+  "lon": 93.0140875,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Shani Mandir,",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875619,
+  "lat": 25.1847292,
+  "lon": 93.0142833,
+  "tags": {
+    "name": "Veterinary Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875620,
+  "lat": 25.1795029,
+  "lon": 93.0117924,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Kali Mandir",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875621,
+  "lat": 25.1788342,
+  "lon": 93.0129751,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Boildura Shiv Mandir",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875622,
+  "lat": 25.1770211,
+  "lon": 93.0112104,
+  "tags": {
+    "amenity": "vehicle_inspection",
+    "name": "Golden Workshop",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875623,
+  "lat": 25.1777704,
+  "lon": 93.0132584,
+  "tags": {
+    "name": "Handloom Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875624,
+  "lat": 25.1762205,
+  "lon": 93.0137748,
+  "tags": {
+    "name": "Two wheeler Workshop",
+    "shop": "motorcycle_repair",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875625,
+  "lat": 25.1759213,
+  "lon": 93.0145251,
+  "tags": {
+    "name": "Workshop",
+    "shop": "motorcycle_repair",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875626,
+  "lat": 25.1722043,
+  "lon": 93.0153937,
+  "tags": {
+    "name": "Joyeswary Hotel",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875627,
+  "lat": 25.1724480,
+  "lon": 93.0150917,
+  "tags": {
+    "name": "Kay Kay Lodge",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875628,
+  "lat": 25.1665024,
+  "lon": 93.0186809,
+  "tags": {
+    "amenity": "social_centre",
+    "name": "ADSU Office",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875629,
+  "lat": 25.1639527,
+  "lon": 93.0193084,
+  "tags": {
+    "amenity": "townhall",
+    "name": "Auditorium Hall",
+    "survey:date": "2022-11-28",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875630,
+  "lat": 25.1635024,
+  "lon": 93.0197424,
+  "tags": {
+    "name": "SP Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875631,
+  "lat": 25.1634388,
+  "lon": 93.0212105,
+  "tags": {
+    "name": "Circuit House",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875718,
+  "lat": 25.1832152,
+  "lon": 93.0140168,
+  "tags": {
+    "amenity": "police",
+    "name": "Sarkari Bhagan Police OutPost",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875719,
+  "lat": 25.1599480,
+  "lon": 93.0177816,
+  "tags": {
+    "amenity": "atm",
+    "name": "SBI",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875817,
+  "lat": 25.1824438,
+  "lon": 93.0129272,
+  "tags": {
+    "name": "Irrigation Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875818,
+  "lat": 25.1752281,
+  "lon": 93.0108261,
+  "tags": {
+    "entrance": "yes",
+    "name": "New Kunjung",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875917,
+  "lat": 25.1802590,
+  "lon": 93.0171554,
+  "tags": {
+    "name": "Agriculture Office, Engineering Dept.",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875919,
+  "lat": 25.1687760,
+  "lon": 93.0165275,
+  "tags": {
+    "amenity": "marketplace",
+    "name": "Haflong Town Fish and Meat Market",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875920,
+  "lat": 25.1685079,
+  "lon": 93.0174410,
+  "tags": {
+    "name": "Eastern Hotel",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10222875921,
+  "lat": 25.1647677,
+  "lon": 93.0181035,
+  "tags": {
+    "museum": "history",
+    "name": "District Museum",
+    "survey:date": "2022-11-28",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "node",
+  "id": 10222876017,
+  "lat": 25.1772365,
+  "lon": 93.0138381,
+  "tags": {
+    "name": "Employement Exchange Office",
+    "office": "employment_agency",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222876018,
+  "lat": 25.1735367,
+  "lon": 93.0145261,
+  "tags": {
+    "name": "Nothao Lodge",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10222876019,
+  "lat": 25.1714009,
+  "lon": 93.0158618,
+  "tags": {
+    "amenity": "bank",
+    "name": "Central Bank",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222876020,
+  "lat": 25.1615012,
+  "lon": 93.0145010,
+  "tags": {
+    "name": "Govt. Boys Higher Secondary School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222876117,
+  "lat": 25.1763346,
+  "lon": 93.0141758,
+  "tags": {
+    "name": "Agriculture Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222888017,
+  "lat": 25.1661876,
+  "lon": 93.0165077,
+  "tags": {
+    "leisure": "sports_centre",
+    "name": "Swimming Pool",
+    "sport": "swimming",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222896118,
+  "lat": 25.1691719,
+  "lon": 93.0126569,
+  "tags": {
+    "name": "Hills Degree College",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222915817,
+  "lat": 25.1778793,
+  "lon": 93.0178385,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Mulhoi Church",
+    "religion": "christian",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222918917,
+  "lat": 25.1663507,
+  "lon": 93.0031668,
+  "tags": {
+    "leisure": "pitch",
+    "name": "Digrik Field",
+    "sport": "soccer",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222928318,
+  "lat": 25.1786584,
+  "lon": 93.0102426,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Herimdi Madaiko",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10222928417,
+  "lat": 25.1714702,
+  "lon": 93.0091901,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Shibarai Madaiko",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223105917,
+  "lat": 25.1699922,
+  "lon": 93.0158083,
+  "tags": {
+    "amenity": "bank",
+    "name": "UBI",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223106917,
+  "lat": 25.1692551,
+  "lon": 93.0173507,
+  "tags": {
+    "name": "Telephone Exchange",
+    "survey:date": "2022-11-28",
+    "telecom": "exchange"
+  }
+},
+{
+  "type": "node",
+  "id": 10223113117,
+  "lat": 25.1735337,
+  "lon": 93.0176213,
+  "tags": {
+    "amenity": "grave_yard",
+    "name": "Haflong Town Graveyard",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223118318,
+  "lat": 25.1705015,
+  "lon": 93.0158113,
+  "tags": {
+    "amenity": "food_court",
+    "name": "New Hotel",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223133317,
+  "lat": 25.1711790,
+  "lon": 93.0154604,
+  "tags": {
+    "amenity": "fast_food",
+    "cuisine": "kebab",
+    "name": "Hotel 407",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223133417,
+  "lat": 25.1711355,
+  "lon": 93.0154624,
+  "tags": {
+    "name": "Jyoti Electronics",
+    "shop": "radiotechnics",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223169817,
+  "lat": 25.1726759,
+  "lon": 93.0150578,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Keshav Smarak Niwas",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223178217,
+  "lat": 25.1731897,
+  "lon": 93.0149525,
+  "tags": {
+    "name": "Elite Hotel",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10223178317,
+  "lat": 25.1732892,
+  "lon": 93.0149587,
+  "tags": {
+    "amenity": "bank",
+    "name": "Bank of Baroda",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223184918,
+  "lat": 25.1709916,
+  "lon": 93.0156290,
+  "tags": {
+    "name": "Prakash Medical Store",
+    "shop": "medical_supply",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223186717,
+  "lat": 25.1727439,
+  "lon": 93.0154361,
+  "tags": {
+    "name": "Council Transport Service Counter",
+    "office": "travel_agent",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223210017,
+  "lat": 25.1728971,
+  "lon": 93.0154287,
+  "tags": {
+    "name": "Oriental Insurance Company",
+    "office": "insurance",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223210117,
+  "lat": 25.1732852,
+  "lon": 93.0154907,
+  "tags": {
+    "name": "PWD Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223210118,
+  "lat": 25.1708500,
+  "lon": 93.0156334,
+  "tags": {
+    "amenity": "toilets",
+    "name": "Public Toilet",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223210119,
+  "lat": 25.1699077,
+  "lon": 93.0156552,
+  "tags": {
+    "name": "Airtel Office",
+    "office": "telecommunication",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223210217,
+  "lat": 25.1705348,
+  "lon": 93.0159663,
+  "tags": {
+    "amenity": "marketplace",
+    "name": "Tribal Market",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223212017,
+  "lat": 25.1695876,
+  "lon": 93.0153186,
+  "tags": {
+    "name": "Haflong Phramacy",
+    "shop": "medical_supply",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223244217,
+  "lat": 25.1695631,
+  "lon": 93.0158365,
+  "tags": {
+    "name": "Rajiv Bhawan",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223244617,
+  "lat": 25.1690626,
+  "lon": 93.0164470,
+  "tags": {
+    "amenity": "toilets",
+    "name": "HMB Toilet",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223244717,
+  "lat": 25.1710473,
+  "lon": 93.0123505,
+  "tags": {
+    "name": "Nohshring Guest House",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10223244817,
+  "lat": 25.1718343,
+  "lon": 93.0123191,
+  "tags": {
+    "man_made": "reservoir_covered",
+    "name": "PHE Water Reservoir",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223253517,
+  "lat": 25.1644073,
+  "lon": 93.0169452,
+  "tags": {
+    "name": "Landmark",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10223254518,
+  "lat": 25.1713968,
+  "lon": 93.0160187,
+  "tags": {
+    "name": "Haflong Hotel",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10223275817,
+  "lat": 25.1711192,
+  "lon": 93.0111800,
+  "tags": {
+    "name": "Disgao Lodge",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10223282917,
+  "lat": 25.1652168,
+  "lon": 93.0146528,
+  "tags": {
+    "name": "DSA Guest House",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10223296217,
+  "lat": 25.1680425,
+  "lon": 93.0174237,
+  "tags": {
+    "name": "Lake View Lodge",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10223296317,
+  "lat": 25.1591305,
+  "lon": 93.0176101,
+  "tags": {
+    "name": "Naorai Lodge",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10223303018,
+  "lat": 25.1585527,
+  "lon": 93.0168850,
+  "tags": {
+    "name": "Inspector is School",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223308721,
+  "lat": 25.1624591,
+  "lon": 93.0181205,
+  "tags": {
+    "name": "Haflong Motors",
+    "shop": "caravan",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223309721,
+  "lat": 25.1603416,
+  "lon": 93.0147809,
+  "tags": {
+    "amenity": "fast_food",
+    "cuisine": "kebab",
+    "name": "Black Rabbit",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223309722,
+  "lat": 25.1596738,
+  "lon": 93.0138563,
+  "tags": {
+    "name": "Demalik View Point",
+    "survey:date": "2022-11-28",
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10223310118,
+  "lat": 25.1615611,
+  "lon": 93.0173760,
+  "tags": {
+    "name": "Haflong Car World",
+    "shop": "car",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223310219,
+  "lat": 25.1603890,
+  "lon": 93.0138600,
+  "tags": {
+    "amenity": "car_wash",
+    "name": "J.K. Servicing Centre",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223310220,
+  "lat": 25.1621060,
+  "lon": 93.0135282,
+  "tags": {
+    "name": "Haflong Range Forest Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223310518,
+  "lat": 25.1628635,
+  "lon": 93.0163575,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Hari Om Mandali Temple",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223321917,
+  "lat": 25.1593463,
+  "lon": 93.0157354,
+  "tags": {
+    "name": "Krishi Bhawan",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223321919,
+  "lat": 25.1615802,
+  "lon": 93.0185208,
+  "tags": {
+    "leisure": "park",
+    "name": "Council Park",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223322017,
+  "lat": 25.1605916,
+  "lon": 93.0134052,
+  "tags": {
+    "name": "Ecom Express",
+    "shop": "outpost",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223322018,
+  "lat": 25.1616710,
+  "lon": 93.0192257,
+  "tags": {
+    "amenity": "studio",
+    "name": "All India Radio",
+    "studio": "radio",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223331817,
+  "lat": 25.1617522,
+  "lon": 93.0173263,
+  "tags": {
+    "name": "Bike Showroom",
+    "shop": "motorcycle",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223335517,
+  "lat": 25.1631291,
+  "lon": 93.0168784,
+  "tags": {
+    "name": "District Council Lake",
+    "natural": "spring",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223335617,
+  "lat": 25.1633824,
+  "lon": 93.0172260,
+  "tags": {
+    "amenity": "fast_food",
+    "cuisine": "kebab",
+    "name": "The Deck Restaurant",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223345018,
+  "lat": 25.1644564,
+  "lon": 93.0125766,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "RamKrishna Durga Mandir",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223352117,
+  "lat": 25.1650793,
+  "lon": 93.0145334,
+  "tags": {
+    "name": "Heritage Naorai Thaothan",
+    "survey:date": "2022-11-28",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "node",
+  "id": 10223352118,
+  "lat": 25.1652529,
+  "lon": 93.0130420,
+  "tags": {
+    "leisure": "sports_centre",
+    "name": "DSA Indoor Stadium",
+    "sport": "climbing",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223370222,
+  "lat": 25.1668176,
+  "lon": 93.0180826,
+  "tags": {
+    "name": "Treasury Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223370223,
+  "lat": 25.1833370,
+  "lon": 93.0167638,
+  "tags": {
+    "name": "Sengya Sambhudan School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223370320,
+  "lat": 25.1849026,
+  "lon": 93.0151742,
+  "tags": {
+    "name": "JD Agency Dealership",
+    "second_hand": "only",
+    "shop": "car",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223370321,
+  "lat": 25.1856099,
+  "lon": 93.0161113,
+  "tags": {
+    "amenity": "car_wash",
+    "name": "Car/Bike Service Centre",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223370322,
+  "lat": 25.1826561,
+  "lon": 93.0187906,
+  "tags": {
+    "name": "PHE Haflong Division",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223370418,
+  "lat": 25.1656695,
+  "lon": 93.0185511,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Don Bosco Church",
+    "religion": "christian",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223370518,
+  "lat": 25.1696321,
+  "lon": 93.0162964,
+  "tags": {
+    "name": "M.S Store",
+    "shop": "medical_supply",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223370519,
+  "lat": 25.1823559,
+  "lon": 93.0158028,
+  "tags": {
+    "man_made": "works",
+    "name": "FCI For Corporation of India",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223382517,
+  "lat": 25.1814758,
+  "lon": 93.0130833,
+  "tags": {
+    "name": "Ekart Logistic",
+    "shop": "outpost",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223382617,
+  "lat": 25.1825426,
+  "lon": 93.0135691,
+  "tags": {
+    "name": "Blue Dart",
+    "shop": "outpost",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223382619,
+  "lat": 25.1874664,
+  "lon": 93.0150631,
+  "tags": {
+    "amenity": "school",
+    "name": "Kendria Vidyalaya School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223387617,
+  "lat": 25.1839115,
+  "lon": 93.0171286,
+  "tags": {
+    "name": "Afdl. Director of Industries",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223387618,
+  "lat": 25.1827563,
+  "lon": 93.0039751,
+  "tags": {
+    "name": "Soil Conservation Office",
+    "office": "government",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223387619,
+  "lat": 25.1808582,
+  "lon": 93.0041019,
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Tingao Khelum ki",
+    "religion": "hindu",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223405817,
+  "lat": 25.1788280,
+  "lon": 93.0044599,
+  "tags": {
+    "name": "Fish and Meat Shop",
+    "shop": "butcher",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223405818,
+  "lat": 25.1792871,
+  "lon": 93.0042079,
+  "tags": {
+    "amenity": "school",
+    "name": "Bagetar LP School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223411117,
+  "lat": 25.1796419,
+  "lon": 93.0044031,
+  "tags": {
+    "name": "Pharmacy",
+    "shop": "medical_supply",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223632517,
+  "lat": 25.1742470,
+  "lon": 93.0035766,
+  "tags": {
+    "leisure": "pitch",
+    "name": "Fisngpui Playground",
+    "sport": "soccer",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223632617,
+  "lat": 25.1713983,
+  "lon": 93.0017080,
+  "tags": {
+    "amenity": "school",
+    "name": "Fiangpui High School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10223632817,
+  "lat": 25.1705817,
+  "lon": 93.0005047,
+  "tags": {
+    "amenity": "grave_yard",
+    "name": "Fiangpui Cemetary",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 10310473909,
+  "lat": 25.1639981,
+  "lon": 93.0215558,
+  "tags": {
+    "name": "Circuit house gallery",
+    "survey:date": "2023-01-06",
+    "tourism": "viewpoint"
+  }
+},
+{
+  "type": "node",
+  "id": 10722871082,
+  "lat": 25.1686501,
+  "lon": 93.0152715,
+  "tags": {
+    "addr:city": "Haflong",
+    "addr:housenumber": "Near Railway colony, Haflong Bazar, Haflong",
+    "addr:postcode": "788819",
+    "addr:street": "Dima Hasao",
+    "government": "government",
+    "mobile": "9127162656",
+    "name": "sakhi One stop centre",
+    "office": "government",
+    "phone": "9127162656"
+  }
+},
+{
+  "type": "node",
+  "id": 11038715217,
+  "lat": 25.1586555,
+  "lon": 93.0220673,
+  "tags": {
+    "description": "Nepalis' hamlet or village, located via Mahadev tilla in Haflong, the district headquarter of North Cachar Hills (now Dima Hasao), Assam, INDIA",
+    "name": "BHANJANG BASTI, HAFLONG",
+    "place": "village"
+  }
+},
+{
+  "type": "node",
+  "id": 11062758605,
+  "lat": 25.1890595,
+  "lon": 93.0320501,
+  "tags": {
+    "name": "Jibro",
+    "place": "hamlet",
+    "survey:date": "2023-07-23"
+  }
+},
+{
+  "type": "node",
+  "id": 12182993829,
+  "lat": 25.1524434,
+  "lon": 93.0219311,
+  "tags": {
+    "abandoned:railway": "stop_position",
+    "historic:railway": "stop",
+    "name": "Haflong Hill",
+    "name:as": "হাফলং হিল",
+    "name:hi": "हाफलंग हिल",
+    "ref": "HFG"
+  }
+},
+{
+  "type": "node",
+  "id": 12182999534,
+  "lat": 25.1622893,
+  "lon": 93.0005819,
+  "tags": {
+    "abandoned:public_transport": "station",
+    "abandoned:railway": "station",
+    "name": "Bagetar",
+    "name:as": "বাগেতাৰ",
+    "name:en": "Bagetar",
+    "name:hi": "बागेतार",
+    "ref": "BF"
+  }
+},
+{
+  "type": "node",
+  "id": 12185034226,
+  "lat": 25.1739659,
+  "lon": 93.0144975,
+  "tags": {
+    "artwork_type": "statue",
+    "name": "Synod Rotary Point",
+    "survey:date": "2022-11-28",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 12197522172,
+  "lat": 25.1523997,
+  "lon": 93.0219336,
+  "tags": {
+    "GNS:dsg_code": "RSTN",
+    "GNS:dsg_name": "railroad station",
+    "GNS:id": "-2096997",
+    "GNS:modify_date": "2012-09-10T00:00:00.000Z",
+    "GNS:uni": "-2911598",
+    "abandoned:public_transport": "station",
+    "abandoned:railway": "station",
+    "historic:railway": "station",
+    "name": "Hāflong Hill",
+    "name:as": "হাফলং হিল",
+    "name:en": "Haflong Hill",
+    "name:hi": "हाफलंग हिल",
+    "ref": "HFG",
+    "source": "geonames.mil (GNS) country file 20244006"
+  }
+},
+{
+  "type": "node",
+  "id": 12516771087,
+  "lat": 25.1488781,
+  "lon": 93.0055547,
+  "tags": {
+    "name": "Bora Robi",
+    "name:en": "Bora Robi",
+    "place": "hamlet",
+    "population:tribe": "NĀGA",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12531807479,
+  "lat": 25.1678730,
+  "lon": 93.0115568,
+  "tags": {
+    "name": "Saint Agnes Convent School",
+    "office": "educational_institution",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "node",
+  "id": 12532129012,
+  "lat": 25.1804907,
+  "lon": 93.0211169,
+  "tags": {
+    "name": "Muolhoi Field"
+  }
+},
+{
+  "type": "node",
+  "id": 12772143972,
+  "lat": 25.1738931,
+  "lon": 93.0050290,
+  "tags": {
+    "name": "Dibarai",
+    "name:en": "Dibarai",
+    "place": "suburb",
+    "population:tribe": "KACHĀRI",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772143973,
+  "lat": 25.1687468,
+  "lon": 93.0036878,
+  "tags": {
+    "name": "Fiengpul",
+    "name:en": "Fiengpul",
+    "place": "suburb",
+    "population:tribe": "MIZO",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772143974,
+  "lat": 25.1573901,
+  "lon": 93.0062413,
+  "tags": {
+    "name": "Mahādeo",
+    "name:en": "Mahadeo",
+    "place": "hamlet",
+    "population:tribe": "NEPALI",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647108,
+  "lat": 25.1855055,
+  "lon": 93.0340290,
+  "tags": {
+    "name": "Longren",
+    "name:en": "Longren",
+    "place": "isolated_dwelling",
+    "population:tribe": "KACHĀRI",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647115,
+  "lat": 25.1858162,
+  "lon": 93.0054688,
+  "tags": {
+    "name": "Lodi",
+    "name:en": "Lodi",
+    "place": "suburb",
+    "population:tribe": "NĀGA",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647116,
+  "lat": 25.1760778,
+  "lon": 93.0049753,
+  "tags": {
+    "name": "Baāgetār",
+    "name:en": "Bagetar",
+    "place": "suburb",
+    "source:name": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647117,
+  "lat": 25.1793111,
+  "lon": 93.0123997,
+  "tags": {
+    "name": "Longmāng",
+    "name:en": "Longmang",
+    "place": "suburb",
+    "population:tribe": "NĀGA",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647118,
+  "lat": 25.1823889,
+  "lon": 93.0149156,
+  "tags": {
+    "name": "Sarkāri Bāgān",
+    "name:en": "Sarkari Bagan",
+    "place": "suburb",
+    "source:name": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647119,
+  "lat": 25.1784906,
+  "lon": 93.0282676,
+  "tags": {
+    "name": "Khungsāi",
+    "name:en": "Khungsai",
+    "place": "suburb",
+    "population:tribe": "KŪKI",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647120,
+  "lat": 25.1772624,
+  "lon": 93.0215406,
+  "tags": {
+    "name": "Mawlāi",
+    "name:en": "Mawlai",
+    "place": "suburb",
+    "population:tribe": "HMĀR",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647121,
+  "lat": 25.1733785,
+  "lon": 93.0252528,
+  "tags": {
+    "name": "Honbheng",
+    "name:en": "Honbheng",
+    "place": "hamlet",
+    "population:tribe": "HMĀR",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647122,
+  "lat": 25.1652899,
+  "lon": 93.0243301,
+  "tags": {
+    "name": "Bānjung",
+    "name:en": "Banjung",
+    "place": "suburb",
+    "population:tribe": "KŪKI",
+    "source:name": "SOI",
+    "source:population:tribe": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647123,
+  "lat": 25.1563850,
+  "lon": 93.0253386,
+  "tags": {
+    "name": "Suongpijāng",
+    "name:en": "Suongpijang",
+    "place": "suburb",
+    "source:name": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 12772647124,
+  "lat": 25.1536950,
+  "lon": 93.0273020,
+  "tags": {
+    "name": "Bara Hāflong",
+    "name:en": "Bara Haflong",
+    "place": "suburb",
+    "source:name": "SOI"
+  }
+},
+{
+  "type": "node",
+  "id": 13652342756,
+  "lat": 25.1804564,
+  "lon": 93.0180249,
+  "tags": {
+    "leisure": "pitch",
+    "name": "Muolhoi Field",
+    "sport": "soccer;cricket;tennis"
+  }
+},
+{
+  "type": "node",
+  "id": 14492243525,
+  "lat": 25.1710000,
+  "lon": 93.0133800,
+  "tags": {
+    "addr:city": "Haflong",
+    "addr:full": "Raji, Near New BJP Office, Near Fishery Colony",
+    "addr:postcode": "788819",
+    "brand": "Delhivery",
+    "description": "Book courier and cargo services at Delhivery. Send parcels across India and internationally, with home pickup or drop-off at our center. We also offer logistics and packers and movers.",
+    "name": "Delhivery Courier and Cargo",
+    "note": "Operational on all 7 days of the week from 10 AM to 7 PM",
+    "office": "courier",
+    "opening_hours": "Mo-Su 10:00-19:00"
+  }
+},
+{
+  "type": "way",
+  "id": 197997811,
+  "center": {
+    "lat": 25.1657488,
+    "lon": 93.0136703
+  },
+  "tags": {
+    "leisure": "stadium",
+    "name": "NL Daolagupu Complex",
+    "survey:date": "2022-11-28",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 666548711,
+  "center": {
+    "lat": 25.1741079,
+    "lon": 93.0027987
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "name": "Fiangpui Church",
+    "religion": "christian",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "way",
+  "id": 666548752,
+  "center": {
+    "lat": 25.1701972,
+    "lon": 93.0138314
+  },
+  "tags": {
+    "name": "Town Fishery",
+    "natural": "water",
+    "survey:date": "2022-11-28",
+    "water": "reservoir"
+  }
+},
+{
+  "type": "way",
+  "id": 666548753,
+  "center": {
+    "lat": 25.1645914,
+    "lon": 93.0159482
+  },
+  "tags": {
+    "name": "District Council Lake",
+    "natural": "water",
+    "water": "reservoir"
+  }
+},
+{
+  "type": "way",
+  "id": 1268083881,
+  "center": {
+    "lat": 25.1806987,
+    "lon": 93.0064981
+  },
+  "tags": {
+    "leisure": "pitch",
+    "name": "Topidisa Field",
+    "sport": "soccer",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "way",
+  "id": 1268083973,
+  "center": {
+    "lat": 25.1742774,
+    "lon": 93.0035527
+  },
+  "tags": {
+    "leisure": "pitch",
+    "name": "Fisngpui Playground",
+    "sport": "soccer"
+  }
+},
+{
+  "type": "way",
+  "id": 1268312812,
+  "center": {
+    "lat": 25.1846836,
+    "lon": 93.0184538
+  },
+  "tags": {
+    "leisure": "pitch",
+    "name": "Diham Razi Field",
+    "sport": "soccer",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "way",
+  "id": 1316252042,
+  "center": {
+    "lat": 25.1868999,
+    "lon": 93.0143336
+  },
+  "tags": {
+    "leisure": "pitch",
+    "name": "Kendriya Vidyalaya Field",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "way",
+  "id": 1316252043,
+  "center": {
+    "lat": 25.1869097,
+    "lon": 93.0140895
+  },
+  "tags": {
+    "amenity": "college",
+    "name": "Kendriya Vidyalaya"
+  }
+},
+{
+  "type": "way",
+  "id": 1352750831,
+  "center": {
+    "lat": 25.1726436,
+    "lon": 93.0084937
+  },
+  "tags": {
+    "name": "Dibarai Lake",
+    "natural": "water",
+    "source": "Esri world imagery (retreived 01/2025)",
+    "water": "lake"
+  }
+},
+{
+  "type": "way",
+  "id": 1353755390,
+  "center": {
+    "lat": 25.1745072,
+    "lon": 93.0139808
+  },
+  "tags": {
+    "amenity": "school",
+    "building": "school",
+    "name": "Synod School",
+    "source": "Esri world imagery (retreived 01/2025)"
+  }
+},
+{
+  "type": "way",
+  "id": 1354189420,
+  "center": {
+    "lat": 25.1613231,
+    "lon": 93.0147238
+  },
+  "tags": {
+    "amenity": "school",
+    "name": "Govt. Boys Higher Secondary School",
+    "source": "Esri world imagery (retreived 01/2025)"
+  }
+},
+{
+  "type": "way",
+  "id": 1354189430,
+  "center": {
+    "lat": 25.1691218,
+    "lon": 93.0126827
+  },
+  "tags": {
+    "amenity": "school",
+    "building": "school",
+    "name": "Hills Degree College",
+    "source": "Esri world imagery (retreived 01/2025)"
+  }
+},
+{
+  "type": "way",
+  "id": 1354189432,
+  "center": {
+    "lat": 25.1678328,
+    "lon": 93.0115722
+  },
+  "tags": {
+    "amenity": "school",
+    "name": "Saint Agnes Convent School"
+  }
+},
+{
+  "type": "way",
+  "id": 1354189433,
+  "center": {
+    "lat": 25.1667064,
+    "lon": 93.0128107
+  },
+  "tags": {
+    "amenity": "hospital",
+    "name": "Holy Spirit Hospital",
+    "name:en": "Holy Spirit Hospital",
+    "source": "Esri world imagery (retreived 01/2025)"
+  }
+},
+{
+  "type": "way",
+  "id": 1354189434,
+  "center": {
+    "lat": 25.1826292,
+    "lon": 93.0147439
+  },
+  "tags": {
+    "amenity": "school",
+    "name": "Sengya Sambhudan College",
+    "source": "Esri world imagery (retreived 01/2025)",
+    "survey:date": "2022-11-28"
+  }
+},
+{
+  "type": "way",
+  "id": 1354189435,
+  "center": {
+    "lat": 25.1813524,
+    "lon": 93.0077675
+  },
+  "tags": {
+    "amenity": "school",
+    "name": "Longmang High School",
+    "source": "Esri world imagery (retreived 01/2025)"
+  }
+}
+
+  ]
+}
