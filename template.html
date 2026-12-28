@@ -276,7 +276,7 @@ function makeLabel(text,x,z,big,parent){
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));
   if(big){ sp.scale.set(175,33,1); sp.position.set(x,Y(x,z,48),z); }
   else { sp.scale.set(88,15,1); sp.position.set(x,Y(x,z,26),z); }
-  sp.renderOrder=10;
+  sp.renderOrder=10; sp.userData.big=big; sp.userData.baseW=big?175:88;
   parent.add(sp);
   if(big){
     const pin=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,48,6),
@@ -521,6 +521,18 @@ function tick(now){
     if(moved){target.y=Y(target.x,target.z,0);applyCam();}
     placeGroup.visible=labelGroup.visible&&dist<1700;
   }
+  // labels scale with distance so they never fill the screen in FPV
+  [labelGroup,placeGroup].forEach(gr=>{
+    if(!gr.visible)return;
+    gr.children.forEach(sp=>{
+      if(!sp.isSprite)return;
+      const d=camera.position.distanceTo(sp.position);
+      const w=Math.max(sp.userData.big?22:12,Math.min(sp.userData.baseW,d*(sp.userData.big?0.10:0.065)));
+      sp.scale.set(w,w*(sp.userData.big?33/175:15/88),1);
+      sp.material.opacity=d>2600?0:Math.min(1,1.6-d/1600);
+      sp.visible=sp.material.opacity>0.03&&(!(!sp.userData.big&&mode==='fpv'&&d>650));
+    });
+  });
   renderer.render(scene,camera);
 }
 applyCam();
