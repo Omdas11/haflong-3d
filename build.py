@@ -15,6 +15,8 @@ channels carved, bridges kept as decks above ground.
 import collections, gzip, json, math, os, shutil, struct, sys
 import numpy as np
 import subprocess
+import hashlib
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 S, W, N, E = 25.140, 92.995, 25.190, 93.040
@@ -634,6 +636,20 @@ for d in ('src', 'lib'):
     if os.path.isdir(f'{ROOT}/{d}'):
         shutil.rmtree(f'{ROOT}/site/{d}', ignore_errors=True)
         shutil.copytree(f'{ROOT}/{d}', f'{ROOT}/site/{d}')
+# Version script and map requests together so a cached client cannot
+# accidentally pair an older world schema with new geometry code.
+site = Path(ROOT) / 'site'
+assets = sorted([*site.glob('src/*.js'), *site.glob('data/*'), site/'lib/three.min.js'])
+digest = hashlib.sha256()
+for asset in assets:
+    digest.update(asset.read_bytes())
+version = digest.hexdigest()[:16]
+index = site / 'index.html'
+html = index.read_text().replace('.js"></script>', f'.js?v={version}"></script>')
+index.write_text(html)
+loader = site / 'src/heightfield.js'
+loader.write_text(loader.read_text().replace("const assetVersion = '';", f"const assetVersion = '?v={version}';"))
+print(f'Asset version {version}')
 sat = f'{ROOT}/site/satellite.jpg'
 if os.path.exists(sat):
     os.remove(sat); print('removed site/satellite.jpg (Esri imagery out, Phase 1)')

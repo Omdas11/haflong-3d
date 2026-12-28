@@ -93,7 +93,8 @@
   };
 
   function fetchWithProgress(url, onFrac) {
-    return fetch(url).then(function (res) {
+    const assetVersion = '';
+    return fetch(url + assetVersion).then(function (res) {
       if (!res.ok) throw new Error('Could not load ' + url + ' (HTTP ' + res.status + ')');
       var total = parseInt(res.headers.get('Content-Length') || '0', 10);
       if (!res.body || !res.body.getReader || !total) {
