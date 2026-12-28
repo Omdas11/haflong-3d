@@ -5,7 +5,7 @@ Real road layout, real hills, real lakes - built from open map data, 1 unit = 1 
 
 **Live:** https://haflong-3d.pages.dev
 
-## What is in it now (v2)
+## What is in it now (v3)
 
 - 331 road/path pieces (108.1 km) from OpenStreetMap, draped on real elevation terrain (326-789 m)
 - 10 lakes/ponds (incl. District Council Lake, Dibarai Lake, Town Fishery) + 7 river/stream pieces
@@ -16,11 +16,19 @@ Real road layout, real hills, real lakes - built from open map data, 1 unit = 1 
   to the project bounding box) with a Satellite on/off toggle
 - 14 landmark labels + 87 place/road name labels from OSM (schools, churches, markets,
   suburbs, NH627, Hanging Bridge, Rubi Bridge, ...)
-- **Orbit mode:** drag to orbit, pinch/scroll to zoom, WASD to pan, fly-to buttons
-  (Town / Lake / Market / College / Station / Top view)
-- **Walk FPV mode (Minecraft-style):** first-person at 1.7 m eye height, left joystick to move
-  on mobile, drag to look, JUMP button, FLY toggle (creative-style flight).
-  Desktop: click for pointer lock, WASD move, Space jump/fly-up, Shift sprint/fly-down, F toggles fly.
+- **Theme:** misty hill-town title screen over a slow cinematic orbit, pine/cream/amber UI,
+  valley mist sprites, sky dome, generated ambient wind sound (off by default, menu toggle)
+- **Menu (hamburger):** go-to places, map types, layer toggles, sound, fullscreen, controls, credits
+- **Map types:** Satellite / Streets / Terrain / Night (night adds street lamps along main roads)
+- **Minimap + full map:** circular satellite minimap with player arrow; tap for a full map with
+  roads and landmarks - tap anywhere to teleport there
+- **Smoother roads:** Chaikin curve smoothing, miter joins, light casing under asphalt,
+  edge lines on main roads, procedural asphalt texture, centre dashes
+- **Orbit mode:** drag to orbit, pinch/scroll to zoom, WASD to pan
+- **Walk FPV mode (Minecraft-style):** fullscreen + landscape attempt on entry, minimal HUD,
+  first-person at 1.7 m eye height, left joystick, drag to look, JUMP, FLY (creative flight),
+  head-bob, landing dip, sprint FOV kick, nearest-place toast.
+  Desktop: click for pointer lock, WASD move, Space jump/fly-up, Shift sprint/fly-down, F toggles fly
 
 Bounding box: lat 25.140-25.190, lon 92.995-93.040 (town + New Haflong station).
 Centre: 25.1645049, 93.0175990.
