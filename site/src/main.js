@@ -55,6 +55,7 @@
         await H3D.Roads.init(self._scene, self._world, self._hf, H3D.Player._index);
         H3D.Water.init(self._scene, self._world, self._hf);
         self._placeSpawn();
+        H3D.Travel.init(self._scene);
         progress(78, 'Raising the hills...');
         var focus = self.focusPoint();
         return H3D.Terrain.buildInitial(focus.x, focus.z, function (f) {
@@ -131,10 +132,11 @@
     _buildSky: function (scene) {
       var sunDir = this._sun.position.clone().normalize();
       this._sky = {
+        uNoise: { value: H3D.noiseMap() },
         uTime: { value: 0 },
         uSunDir: { value: sunDir },
-        uTop: { value: new THREE.Color(0x4b87c2) },
-        uMid: { value: new THREE.Color(0x9bc4e2) },
+        uTop: { value: new THREE.Color(0x3176b5) },
+        uMid: { value: new THREE.Color(0x72b1e1) },
         uHorizon: { value: new THREE.Color(0xd9e6e2) },
         uSunCol: { value: new THREE.Color(0xffe7b8) },
         uNight: { value: 0 }
@@ -147,14 +149,10 @@
           'void main(){ vDir = normalize(position);' +
           ' gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
         fragmentShader:
-          'uniform float uTime, uNight;' +
+          'uniform sampler2D uNoise; uniform float uTime, uNight;' +
           'uniform vec3 uSunDir, uTop, uMid, uHorizon, uSunCol;' +
           'varying vec3 vDir;' +
           'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453123); }' +
-          'float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p);' +
-          ' f = f * f * (3.0 - 2.0 * f);' +
-          ' return mix(mix(hash(i), hash(i + vec2(1.0,0.0)), f.x),' +
-          '            mix(hash(i + vec2(0.0,1.0)), hash(i + vec2(1.0,1.0)), f.x), f.y); }' +
           'void main(){' +
           ' vec3 d = normalize(vDir);' +
           ' float h = clamp(d.y, 0.0, 1.0);' +
@@ -163,13 +161,20 @@
           ' float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);' +
           ' float halo = pow(sunAmt, 12.0) * 0.35 + pow(sunAmt, 240.0) * 1.35;' +
           ' col += uSunCol * halo * (1.0 - uNight * 0.75);' +
-          ' if (d.y > 0.03) {' +
-          '   vec2 uv = d.xz / (d.y + 0.18) * 1.35 + vec2(uTime * 0.008, uTime * 0.004);' +
-          '   float c = vnoise(uv) * 0.6 + vnoise(uv * 2.3 - vec2(uTime * 0.012, 0.0)) * 0.4;' +
-          '   float cloud = smoothstep(0.54, 0.82, c) * smoothstep(0.03, 0.24, d.y);' +
-          '   col = mix(col, mix(vec3(0.98,0.97,0.95), vec3(0.18,0.24,0.34), uNight),' +
-          '             cloud * (0.52 - uNight * 0.28));' +
-          ' }' +
+          `
+          if (d.y > .006) {
+            vec2 uv=d.xz/(d.y+.115)*.092 + vec2(.0019,.0006)*uTime;
+            float base=texture2D(uNoise,uv).r;
+            float curl=texture2D(uNoise,uv*3.43-vec2(.0011*uTime,0.)).r;
+            float wisps=texture2D(uNoise,uv*10.5).r;
+            float mass=.68*base+.23*curl+.09*wisps;
+            float coverage=smoothstep(.47,.62,mass)*smoothstep(.006,.08,d.y);
+            float sunlight=texture2D(uNoise,uv+uSunDir.xz*.016).r;
+            float light=clamp(.5+1.5*(mass-sunlight)+.24*h,0.,1.);
+            vec3 cloud=mix(vec3(.63,.72,.82),vec3(1.,.99,.95),light);
+            cloud=mix(cloud,vec3(.11,.16,.25)*(.65+.6*light),uNight);
+            col=mix(col,cloud,coverage*.96);
+          }` +
           ' if (uNight > 0.01 && d.y > 0.02) {' +
           '   vec2 sg = floor(d.xz / (d.y + 0.25) * 140.0);' +
           '   float sr = hash(sg);' +
@@ -182,6 +187,7 @@
           '}'
       });
       var dome = new THREE.Mesh(new THREE.SphereGeometry(8000, 28, 16), mat);
+      this._dome=dome;
       dome.frustumCulled = false;
       scene.add(dome);
     },
@@ -249,6 +255,7 @@
     },
     setMode: function (mode, fullscreen) {
       var hf = this._hf, o = this.orbit;
+      if (mode !== 'fpv') H3D.Travel.set('fpv');
       this.mode = mode;
       document.body.classList.toggle('fpv', mode === 'fpv');
       document.getElementById('modeOrbit').classList.toggle('on', mode === 'orbit');
@@ -354,8 +361,8 @@
         this._hemi.intensity = 0.95;
         this._sun.intensity = 0.85;
         this._sun.color.set(0xffe9c4);
-        sky.uTop.value.set(0x4b87c2);
-        sky.uMid.value.set(0x9bc4e2);
+        sky.uTop.value.set(0x3176b5);
+        sky.uMid.value.set(0x72b1e1);
         sky.uHorizon.value.set(0xd9e6e2);
         sky.uNight.value = 0;
       }
@@ -395,7 +402,11 @@
         o.goalYaw = o.yaw; o.goalPitch = o.pitch; o.goalDist = o.dist;
         this._applyOrbitCam();
       } else if (this.mode === 'fpv') {
-        H3D.Player.step(dt, H3D.Input.moveState(), H3D.UI.reduceMotion);
+        const input=H3D.Input.moveState();
+        // Smaller travel steps keep the vehicle from skipping narrow banks.
+        const steps=H3D.Player.driving ? Math.max(1,Math.ceil(dt*60)) : 1;
+        for(let i=0;i<steps;i++) H3D.Player.step(dt/steps,input,H3D.UI.reduceMotion);
+        H3D.Travel.update(dt);
       } else {
         if (o.goal) {
           o.goal.t += dt / 1.4;
@@ -435,7 +446,8 @@
       H3D.Terrain.update(focus.x, focus.z, this._camera.position, now);
       if (this._frame % 10 === 0) H3D.Roads.update(this._camera.position);
       var sec = now * 0.001;
-      this._sky.uTime.value = sec;
+      this._dome.position.copy(this._camera.position);
+      if (!H3D.UI.reduceMotion) this._sky.uTime.value = sec;
       H3D.Water.update(sec);
 
       if (this.started) {

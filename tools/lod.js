@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 global.THREE=require('../lib/three.min.js');
+require('../src/land.js');
 require('../src/terrain.js');
 
 // A full-detail cell must retain its a-d diagonal even in distant chunks.

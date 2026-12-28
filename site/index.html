@@ -123,7 +123,16 @@
   #fpvBtns button{width:60px;height:60px;border-radius:50%;border:2px solid rgba(246,239,221,.55);
     background:rgba(11,46,36,.55);color:var(--cream);font-size:11px;font-weight:850}
   #fpvBtns button.on{background:var(--amber);color:#2a1a05}
-  #btnDown{display:none}
+  #btnDown,#travel{display:none}
+  body.fpv #travel{position:absolute;top:calc(60px + env(safe-area-inset-top));left:12px;
+    display:flex;gap:3px;padding:4px;border-radius:24px;background:rgba(9,40,32,.88)}
+  #travel button{padding:0 11px;height:37px;border:none;border-radius:20px;font-size:12px;
+    font-weight:750;color:var(--cream);background:none}
+  #travel button.on{background:var(--amber);color:#211d10}
+  body.driving #btnFly,body.driving #btnJump{display:none}
+  @media(max-height:500px){body.fpv #fpvBtns{flex-direction:row}
+    #fpvBtns button{width:49px;height:49px}}
+
   #vignette{position:fixed;inset:0;z-index:5;pointer-events:none;display:none;
     background:radial-gradient(ellipse at center,transparent 58%,rgba(4,20,15,.42) 100%)}
   body.fpv #vignette{display:block}
@@ -141,7 +150,7 @@
   <p class="sub">The Switzerland of the East, rebuilt lifesize from real map data.
     Walk from the market to the lake, fly over the hills, or find your own street.</p>
   <div class="titleBtns">
-    <button class="bigBtn" id="btnWalk">Walk the Town<small>First-person &middot; fullscreen &middot; joystick + jump + fly</small></button>
+    <button class="bigBtn" id="btnWalk">Walk the Town<small>First person &middot; Hiker &middot; Drive a 4×4</small></button>
     <button class="bigBtn alt" id="btnOrbit">Explore from Above<small>Orbit the whole town, lake and station</small></button>
     <button class="bigBtn ghost" id="btnTitleMap">Open Map<small>Zoom in and choose a starting spot</small></button>
   </div>
@@ -154,6 +163,11 @@
   <div id="modeBar">
     <button class="pillBtn on" id="modeOrbit">Orbit</button>
     <button class="pillBtn" id="modeFpv">Walk FPV</button>
+  </div>
+  <div id="travel" role="group" aria-label="Travel mode">
+    <button data-travel="fpv" title="First person (1)">FPV</button>
+    <button data-travel="hike" title="Third person (2)">Hiker</button>
+    <button data-travel="drive" title="Drive the 4×4 (3)">Drive</button>
   </div>
   <div id="coords"></div>
   <div id="attrib"></div>
@@ -189,7 +203,7 @@
   <h3>Controls</h3>
   <p class="help"><b>Walk FPV:</b> left stick moves, drag screen to look, JUMP hops,
     RUN sprints, FLY floats like Minecraft creative. Desktop: WASD, click for mouse look,
-    Space jump, Shift sprint, F fly, M map, Esc menu.<br>
+    1 FPV, 2 Hiker, 3 Drive. W/S forward and reverse, A/D steer. Space jump, Shift sprint or boost, F fly, M map, Esc menu.<br>
     <b>Orbit:</b> drag to rotate, pinch/scroll to zoom, right-drag or WASD to pan,
     tap the minimap for the full map.</p>
   <p class="credits" id="menuCredits"></p>
@@ -217,15 +231,17 @@
   <button id="btnFly">FLY</button>
 </div>
 
-<script src="lib/three.min.js?v=d81b0f7565cd959e"></script>
-<script src="src/heightfield.js?v=d81b0f7565cd959e"></script>
-<script src="src/quality.js?v=d81b0f7565cd959e"></script>
-<script src="src/terrain.js?v=d81b0f7565cd959e"></script>
-<script src="src/roads.js?v=d81b0f7565cd959e"></script>
-<script src="src/water.js?v=d81b0f7565cd959e"></script>
-<script src="src/player.js?v=d81b0f7565cd959e"></script>
-<script src="src/input.js?v=d81b0f7565cd959e"></script>
-<script src="src/ui.js?v=d81b0f7565cd959e"></script>
-<script src="src/main.js?v=d81b0f7565cd959e"></script>
+<script src="lib/three.min.js?v=df440195b6a11944"></script>
+<script src="src/heightfield.js?v=df440195b6a11944"></script>
+<script src="src/quality.js?v=df440195b6a11944"></script>
+<script src="src/land.js?v=df440195b6a11944"></script>
+<script src="src/terrain.js?v=df440195b6a11944"></script>
+<script src="src/roads.js?v=df440195b6a11944"></script>
+<script src="src/water.js?v=df440195b6a11944"></script>
+<script src="src/player.js?v=df440195b6a11944"></script>
+<script src="src/travel.js?v=df440195b6a11944"></script>
+<script src="src/input.js?v=df440195b6a11944"></script>
+<script src="src/ui.js?v=df440195b6a11944"></script>
+<script src="src/main.js?v=df440195b6a11944"></script>
 </body>
 </html>

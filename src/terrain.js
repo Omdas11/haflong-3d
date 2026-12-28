@@ -34,6 +34,7 @@
       this._mat = new THREE.MeshLambertMaterial({
         vertexColors: true, side: THREE.DoubleSide
       });
+      H3D.textureGround(this._mat);
       var cellsPerChunk = Math.max(1, Math.round(CHUNK / hf.dx)); // 64 at dx=4
       this._cells = cellsPerChunk;
       var ncx = Math.ceil((hf.nx - 1) / cellsPerChunk);

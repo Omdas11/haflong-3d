@@ -44,7 +44,9 @@
           if (App() && App().mode === 'fpv') H3D.Player.jump();
         }
         if (!App() || !App().started) return;
-        if (k === 'f' && App().mode === 'fpv') {
+        if (!e.repeat && App().mode==='fpv' && ['1','2','3'].includes(k))
+          H3D.Travel.set(['fpv','hike','drive'][Number(k)-1]);
+        if (!e.repeat && k === 'f' && App().mode === 'fpv' && !H3D.Player.driving) {
           H3D.Player.setFly(!H3D.Player.fly);
         }
         if (k === 'escape') App().onEscape();

@@ -17,6 +17,23 @@ the picker. **Fit** restores the whole map. A water selection suggests nearby dr
 ground or a bridge before you confirm. See [Om’s ten walking tests](docs/walk-test.md).
 The live URL above may still serve a previous build until Om approves deployment.
 
+### Walking and driving
+
+Choose **Walk the Town**, then use the top-left buttons or number keys.
+
+| Key | Mode | Controls |
+| --- | --- | --- |
+| 1 | FPV | Walk at 6 m/s. Hold Shift or toggle Run for 11 m/s. |
+| 2 | Hiker | Same controls, with an animated third-person walker. |
+| 3 | Drive | W/S accelerate or reverse, A/D steer while moving. Shift or Boost raises the limit from 16 to 25 m/s. |
+
+Use the joystick on touch screens. Drag to look around. Switching to Drive
+places a fictional 4×4 at your current spot. Switching back removes it.
+Driving uses simplified ground contact and steering. Water checks use the
+vehicle centre. The models, procedural land texture and moving clouds are
+artistic additions. Clouds do not represent current weather. Reduce Motion
+stops cloud drift. No satellite layer or Bhuvan download is required.
+
 ## What is in it now (Phase 1)
 
 - 331 road/path pieces (108.09 km) from OpenStreetMap, including 20 bridges built as decks

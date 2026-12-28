@@ -11,10 +11,11 @@ module.exports = function(world,hf) {
     if(!length) return;
     player.teleport(a[0],a[1],0);
     player.yaw=player.tyaw=Math.atan2(-dx,-dz);
-    player.vel.set(4*dx/length,0,4*dz/length);
-    const frames=Math.ceil(length*30/4);
+    const speed=player.walkSpeed;
+    player.vel.set(speed*dx/length,0,speed*dz/length);
+    const frames=Math.ceil(length*30/speed);
     for(let i=0;i<frames;i++) {
-      player.step(length/frames/4,{fwd:1,strafe:0},true);
+      player.step(length/frames/speed,{fwd:1,strafe:0},true);
       const {x,z}=player.pos;
       assert(Math.abs(player.feetH()-P.groundAt(idx,x,z,player.feetH()))<1e-5,'height '+id);
     }

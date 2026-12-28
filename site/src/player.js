@@ -3,7 +3,7 @@
    Ground = heightAt() exact triangle interpolation (same triangles as the
    terrain mesh), raised to a bridge deck when standing on one, and deep
    water blocks entry. Physics helpers are pure (no THREE/DOM) so they can
-   be unit-tested in node. Speeds: walk 4 m/s, sprint 9 m/s, eye 1.7m. */
+   be unit-tested in node. Speeds: walk 6 m/s, sprint 11 m/s, eye 1.7m. */
 (function (root) {
   var H3D = root.H3D = root.H3D || {};
   var U = H3D.util;
@@ -78,6 +78,7 @@
 
   var EYE = 1.7;
   var P = H3D.Player = {
+    walkSpeed: 6, driving: false,
     pos: null, vel: null, yaw: 0, pitch: -0.08, tyaw: 0, tpitch: -0.08,
     vy: 0, fly: false, grounded: true, bob: 0, landDip: 0,
     jumpBuffer: 0, coyote: 0, sprintTouch: false, inWater: false,
@@ -108,6 +109,8 @@
       this.vy = 0; this.vel.set(0, 0, 0); this.grounded = !heightAboveGround;
     },
     setFly: function (f) {
+      if (f && this.driving) return;
+      if (f && H3D.Travel && H3D.Travel.mode!=='fpv') H3D.Travel.set('fpv');
       if (this.fly && !f && Physics.deepWaterAt(this._index,this.pos.x,this.pos.z,Infinity))
         this.teleport(this.pos.x,this.pos.z,0);
       this.fly = f; this.vy = 0;
@@ -119,7 +122,7 @@
       if (down) down.style.display = f ? 'block' : 'none';
     },
     jump: function () {
-      if (this.fly) return;
+      if (this.fly || this.driving) return;
       this.jumpBuffer = 0.15; // buffered press still fires on landing
       this._tryJump();
     },
@@ -136,6 +139,11 @@
     /* input: {fwd, strafe, sprint, jumpHeld, downHeld} each -1..1 / bool */
     step: function (dt, input, reduceMotion) {
       var hf = this._hf, index = this._index;
+      if (this.driving) {
+        const velocity=Math.hypot(this.vel.x,this.vel.z);
+        const turn=U.clamp(input.strafe,-1,1)*Math.min(1,velocity/2);
+        this.tyaw-=turn*dt*(input.fwd<0?-1:1)*1.55;
+      }
       var lookBlend = 1 - Math.exp(-dt * 22);
       this.yaw += (this.tyaw - this.yaw) * lookBlend;
       this.pitch += (this.tpitch - this.pitch) * lookBlend;
@@ -144,15 +152,23 @@
       this._tryJump();
 
       var sprint = input.sprint || this.sprintTouch;
-      var speed = this.fly ? (sprint ? 52 : 24) : (sprint ? 9 : 4);
+      var speed = this.fly ? (sprint ? 52 : 24) : this.driving ? (sprint ? 25 : 16) : (sprint ? 11 : this.walkSpeed);
       if (this.inWater && !this.fly) speed = Math.min(speed, 2.2);
       var fwd = input.fwd, strafe = input.strafe;
+      if (this.driving) {
+        strafe=0;
+        if (fwd<0) speed=6;
+      }
       var len = Math.hypot(fwd, strafe);
       if (len > 1) { fwd /= len; strafe /= len; }
       var sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
       var tx = (-sin * fwd + cos * strafe) * speed;
       var tz = (-cos * fwd - sin * strafe) * speed;
       var blend = 1 - Math.exp(-dt * (this.grounded || this.fly ? 10 : 2.4));
+      if (this.driving) {
+        const braking=this.vel.x*tx+this.vel.z*tz<=0;
+        blend=1-Math.exp(-dt*(braking?5:1.75));
+      }
       this.vel.x += (tx - this.vel.x) * blend;
       this.vel.z += (tz - this.vel.z) * blend;
 
