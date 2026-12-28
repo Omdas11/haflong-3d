@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Haflong 3D - Virtual Haflong</title>
+<style>
+  :root{--pine:#0b2e24;--pine2:#103d2f;--cream:#f6efdd;--amber:#e9a13b;--mint:#7fd6a4}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b2e24;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--cream)}
+  #app{position:fixed;inset:0;touch-action:none}
+  canvas{display:block}
+  button{font-family:inherit;cursor:pointer;transition:transform .12s ease}
+  button:active{transform:scale(.96)}
+  button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  /* ---------- loading ---------- */
+  #loading{position:fixed;inset:0;z-index:70;background:var(--pine);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;transition:opacity .6s;padding:24px;text-align:center}
+  #loading h1{font-family:Georgia,serif;font-size:44px;margin:0}
+  #loadBar{width:min(300px,70vw);height:6px;border-radius:99px;background:rgba(246,239,221,.2);overflow:hidden}
+  #loadFill{height:100%;width:4%;background:var(--amber);border-radius:99px;transition:width .3s}
+  #loading p{font-size:12px;opacity:.85;margin:0;max-width:420px;line-height:1.6}
+  #loadErr{display:none;color:#ffb4a2}
+  /* ---------- title screen ---------- */
+  #title{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;justify-content:flex-end;
+    padding:28px 22px calc(26px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(6,26,20,.18) 0%,rgba(6,26,20,.05) 38%,rgba(6,26,20,.82) 82%)}
+  #title .kicker{letter-spacing:.34em;font-size:11px;font-weight:700;color:var(--mint);text-transform:uppercase}
+  #title h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(52px,13vw,104px);line-height:.95;
+    margin:6px 0 4px;font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.45)}
+  #title .sub{font-size:clamp(13px,3.6vw,17px);opacity:.92;max-width:560px;line-height:1.5;margin:0 0 20px}
+  .titleBtns{display:flex;flex-direction:column;gap:10px;max-width:420px}
+  .bigBtn{border:0;border-radius:16px;padding:16px 18px;text-align:left;font-size:16px;font-weight:750;
+    background:var(--amber);color:#2a1a05;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  .bigBtn small{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:2px}
+  .bigBtn.alt{background:rgba(246,239,221,.94);color:var(--pine)}
+  .bigBtn.ghost{background:rgba(11,46,36,.72);color:var(--cream);border:1px solid rgba(246,239,221,.4)}
+  #title .foot{margin-top:16px;font-size:11px;opacity:.8;line-height:1.5;max-width:640px}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;z-index:20;pointer-events:none;display:none}
+  #hud>*{pointer-events:auto}
+  .pillBtn{border:1px solid rgba(246,239,221,.35);background:rgba(11,46,36,.78);color:var(--cream);
+    border-radius:999px;padding:9px 14px;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
+  .pillBtn.on{background:var(--amber);color:#2a1a05;border-color:transparent}
+  #menuBtn{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top))}
+  #modeBar{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px}
+  #placeToast{position:absolute;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));
+    max-width:46vw;overflow:hidden;text-overflow:ellipsis;
+    background:rgba(11,46,36,.78);border:1px solid rgba(246,239,221,.3);border-radius:999px;
+    padding:8px 16px;font-size:13px;font-weight:700;white-space:nowrap;backdrop-filter:blur(6px)}
+  #placeToast small{opacity:.75;font-weight:600}
+  #minimapWrap{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));
+    width:104px;height:104px;border-radius:50%;overflow:hidden;border:3px solid rgba(246,239,221,.85);
+    box-shadow:0 8px 24px rgba(0,0,0,.4);background:#1d4034;cursor:pointer}
+  #minimap{width:100%;height:100%}
+  #coords{position:absolute;left:12px;bottom:calc(34px + env(safe-area-inset-bottom));font-size:11px;
+    background:rgba(11,46,36,.7);padding:6px 10px;border-radius:999px}
+  #attrib{position:absolute;left:12px;bottom:calc(8px + env(safe-area-inset-bottom));font-size:9px;
+    line-height:1.35;opacity:.85;max-width:min(62vw,520px);text-shadow:0 1px 3px rgba(0,0,0,.8);
+    pointer-events:none}
+  body.fpv #coords,body.fpv #modeBar{display:none}
+  @media (max-width:760px){
+    #placeToast{top:calc(58px + env(safe-area-inset-top));max-width:72vw}
+    body.fpv #placeToast{top:calc(12px + env(safe-area-inset-top));max-width:52vw}
+    #attrib{max-width:56vw}
+  }
+  /* ---------- menu panel ---------- */
+  #menu{position:fixed;left:0;top:0;bottom:0;z-index:50;width:min(330px,88vw);
+    background:linear-gradient(180deg,var(--pine2),var(--pine));color:var(--cream);
+    transform:translateX(-105%);transition:transform .28s ease;overflow-y:auto;
+    padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:20px 0 50px rgba(0,0,0,.4)}
+  #menu.open{transform:none}
+  #menu h2{font-family:Georgia,serif;font-size:30px;margin:0;padding-right:86px}
+  #menu .tag{font-size:12px;opacity:.8;margin:4px 0 18px;line-height:1.5}
+  #menu h3{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);margin:20px 0 8px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .seg.three{grid-template-columns:1fr 1fr 1fr}
+  .seg button,.placeBtn,.layerBtn{border:1px solid rgba(246,239,221,.28);background:rgba(246,239,221,.08);
+    color:var(--cream);border-radius:12px;padding:11px 12px;font-size:13px;font-weight:650;text-align:left}
+  .seg button.on,.layerBtn.on{background:var(--amber);color:#2a1a05;border-color:transparent}
+  .placeGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .layerGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .layerBtn{text-align:center;padding:10px 4px}
+  #menu .help{font-size:12px;line-height:1.65;opacity:.88}
+  #menu .credits{font-size:10.5px;line-height:1.6;opacity:.7;margin-top:18px}
+  #menuClose{position:absolute;right:14px;top:14px}
+  /* ---------- full map ---------- */
+  #mapOverlay{position:fixed;inset:0;z-index:55;background:rgba(6,26,20,.96);display:none;
+    flex-direction:column;padding:14px}
+  #mapOverlay.open{display:flex}
+  #mapHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  #mapHead h2{font-family:Georgia,serif;margin:0;font-size:24px}
+  #bigMap{flex:1;width:100%;min-height:0;border-radius:16px;background:#1d4034;touch-action:none}
+  #mapHint{font-size:12px;opacity:.8;text-align:center;margin-top:8px}
+  /* ---------- FPV controls ---------- */
+  #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;color:#fff;
+    font-size:20px;font-weight:300;text-shadow:0 0 5px #000;display:none;pointer-events:none}
+  #joy{position:fixed;left:20px;bottom:calc(44px + env(safe-area-inset-bottom));width:124px;height:124px;
+    border-radius:50%;z-index:25;background:rgba(246,239,221,.13);
+    border:2px solid rgba(246,239,221,.45);display:none;touch-action:none}
+  #joyKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
+    background:rgba(246,239,221,.85);transform:translate(-50%,-50%)}
+  #fpvBtns{position:fixed;right:16px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:25;
+    display:none;flex-direction:column;gap:10px}
+  body.fpv #minimapWrap{width:84px;height:84px;bottom:auto;top:calc(58px + env(safe-area-inset-top))}
+  body.fpv #fpvBtns{bottom:calc(30px + env(safe-area-inset-bottom))}
+  #fpvBtns button{width:60px;height:60px;border-radius:50%;border:2px solid rgba(246,239,221,.55);
+    background:rgba(11,46,36,.55);color:var(--cream);font-size:11px;font-weight:850}
+  #fpvBtns button.on{background:var(--amber);color:#2a1a05}
+  #btnDown{display:none}
+  #vignette{position:fixed;inset:0;z-index:5;pointer-events:none;display:none;
+    background:radial-gradient(ellipse at center,transparent 58%,rgba(4,20,15,.42) 100%)}
+  body.fpv #vignette{display:block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="vignette"></div>
+<div id="loading"><h1>Haflong</h1><div id="loadBar"><div id="loadFill"></div></div>
+  <p id="loadMsg">Loading map data...</p><p id="loadErr"></p></div>
+
+<div id="title">
+  <div class="kicker">Dima Hasao &middot; Assam</div>
+  <h1>Haflong</h1>
+  <p class="sub">The Switzerland of the East, rebuilt lifesize from real map data.
+    Walk from the market to the lake, fly over the hills, or find your own street.</p>
+  <div class="titleBtns">
+    <button class="bigBtn" id="btnWalk">Walk the Town<small>First-person &middot; fullscreen &middot; joystick + jump + fly</small></button>
+    <button class="bigBtn alt" id="btnOrbit">Explore from Above<small>Orbit the whole town, lake and station</small></button>
+    <button class="bigBtn ghost" id="btnTitleMap">Open Map<small>Map of Haflong &middot; tap anywhere to go there</small></button>
+  </div>
+  <p class="foot" id="titleFoot">Real roads, hills and water. 1 unit = 1 metre.</p>
+</div>
+
+<div id="hud">
+  <button class="pillBtn" id="menuBtn">&#9776; Menu</button>
+  <div id="placeToast">Haflong <small></small></div>
+  <div id="modeBar">
+    <button class="pillBtn on" id="modeOrbit">Orbit</button>
+    <button class="pillBtn" id="modeFpv">Walk FPV</button>
+  </div>
+  <div id="coords"></div>
+  <div id="attrib"></div>
+  <div id="minimapWrap" title="Open map"><canvas id="minimap" width="208" height="208"></canvas></div>
+</div>
+
+<aside id="menu">
+  <button class="pillBtn" id="menuClose">Close</button>
+  <h2>Haflong</h2>
+  <p class="tag">Lifesize virtual town. Real roads, hills, lakes and rivers.</p>
+  <h3>Go to</h3>
+  <div class="placeGrid" id="placeGrid"></div>
+  <h3>Map type</h3>
+  <div class="seg three" id="mapTypes">
+    <button data-map="terrain" class="on">Terrain</button>
+    <button data-map="streets">Streets</button>
+    <button data-map="night">Night</button>
+  </div>
+  <h3>Layers</h3>
+  <div class="layerGrid">
+    <button class="layerBtn on" id="btnLabels">Labels</button>
+    <button class="layerBtn" id="btnSound">Sound: Off</button>
+  </div>
+  <h3>Quality <span id="fpsMeter" style="letter-spacing:0;text-transform:none;opacity:.8"></span></h3>
+  <div class="seg" id="qualitySeg">
+    <button data-q="auto" class="on">Auto</button>
+    <button data-q="high">High</button>
+    <button data-q="smooth">Smooth</button>
+    <button data-q="eco">Eco (30fps)</button>
+    <button id="btnMotion">Reduce motion: Off</button>
+    <button id="btnFull">Fullscreen</button>
+  </div>
+  <h3>Controls</h3>
+  <p class="help"><b>Walk FPV:</b> left stick moves, drag screen to look, JUMP hops,
+    RUN sprints, FLY floats like Minecraft creative. Desktop: WASD, click for mouse look,
+    Space jump, Shift sprint, F fly, M map, Esc menu.<br>
+    <b>Orbit:</b> drag to rotate, pinch/scroll to zoom, right-drag or WASD to pan,
+    tap the minimap for the full map.</p>
+  <p class="credits" id="menuCredits"></p>
+</aside>
+
+<div id="mapOverlay">
+  <div id="mapHead"><h2>Haflong Map</h2><button class="pillBtn" id="mapClose">Close</button></div>
+  <canvas id="bigMap"></canvas>
+  <div id="mapHint">Tap anywhere on the map to go there</div>
+</div>
+
+<div id="cross">+</div>
+<div id="joy"><div id="joyKnob"></div></div>
+<div id="fpvBtns">
+  <button id="btnJump">JUMP</button>
+  <button id="btnDown">DOWN</button>
+  <button id="btnRun">RUN</button>
+  <button id="btnFly">FLY</button>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="src/heightfield.js"></script>
+<script src="src/quality.js"></script>
+<script src="src/terrain.js"></script>
+<script src="src/roads.js"></script>
+<script src="src/water.js"></script>
+<script src="src/player.js"></script>
+<script src="src/input.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

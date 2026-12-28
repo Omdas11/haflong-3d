@@ -4,61 +4,65 @@ Instructions for any AI assistant (or human) working on this repo.
 
 ## Project goal
 
-A lifesize, recognisable 3D replica of Haflong town (Dima Hasao, Assam) in the browser,
-built layer by layer from open data + local knowledge. Owner: Om Das (Omdas11), who lives
-there and can verify what looks right/wrong. Live at https://haflong-3d.pages.dev
-(Cloudflare Pages, direct upload of `site/`).
+A lifesize, recognisable 3D open-world exploration map of Haflong town (Dima Hasao, Assam)
+in the browser, built phase by phase from open data + local knowledge. Owner: Om Das
+(Omdas11), who lives there, does not write code, and tests by playing (Moto G40 Fusion
+portrait, ThinkPad X270). Live at https://haflong-3d.pages.dev (Cloudflare Pages, direct
+upload of `site/`). Full spec: `docs/phase-plan.md` (owner-approved 2026-12-28).
+
+Phases: 1 terrain/roads/water correct (done 2026-12-28, no buildings/trees/satellite),
+2 game controls + performance HUD + gamified UI, 3 low-poly buildings, 4 mod packs
+(data-only, never JavaScript). Do ONE phase per session; at the end report what changed,
+what you measured and what you could not verify, then stop for Om to test.
 
 ## Game-development skills
 
-For any game-development task, load the `router` skill first and follow the skill it points to.
-Skills source: github.com/gamedev-skills/awesome-gamedev-agent-skills (owner approved its use
-2026-12-28). Skills applied so far: threejs-scene-setup (pixel-ratio budget, adaptive
-resolution), threejs-materials-lighting (ACES tone mapping, sRGB textures), game-feel
-(landing dust/trauma shake, button pop, reduce-motion), game-ui-ux (safe areas, menu focus,
-Esc stack), camera-systems (orbit damping, look smoothing), input-systems (joystick radial
-deadzone + curve, jump buffer), performance-optimization (FPS meter, throttled HUD/labels),
-web-game-playtest (verify title -> orbit -> menu -> map -> FPV journey live).
+For any game-development task, load the `router` skill first and follow the skill it points
+to. Skills source: github.com/gamedev-skills/awesome-gamedev-agent-skills (owner approved
+its use 2026-12-28; read as text, do not run its scripts).
 
-## Architecture (keep it this simple)
+## Architecture
 
-- `template.html` - the entire app: HTML/CSS/JS, Three.js r128 from cdnjs, no bundler,
-  no framework. It contains the placeholder `/*__DATA__*/null`.
-- `build.py` - reads `data/*.json`, clips/projects geometry to local metres
-  (x east, z south, origin at 25.1645049, 93.0175990; 1 unit = 1 m), generates procedural
-  trees, injects everything into `template.html` -> `site/index.html`.
-- `fetch_satellite.py` - downloads Esri World Imagery z16 tiles for the bbox, stitches and
-  crops to `site/satellite.jpg` (gitignored, ~1.5 MB). Terrain UVs map the bbox to 0-1.
-- `data/` - Overpass/Open-Meteo snapshots: `osm-highways.json`, `osm-pois.json`,
-  `osm-water-green.json`, `elevation.json`. Re-fetch with Overpass queries for
-  bbox (25.140, 92.995, 25.190, 93.040) if data needs refreshing.
+- `index.html` + `src/*.js` - plain-script modules, global `H3D` namespace, no bundler.
+  Three.js r128 from `lib/three.min.js` (served from repo, MIT). Keep r128 unless you can
+  show a need to change.
+- `build.py` - build-time bake (numpy): Copernicus GLO-30 -> 4 m heightfield, road profile
+  smoothing + shared junction heights, terrain cut/fill (9 m shoulders + corridor cap),
+  lake-bed/river carve + water cap, bridge decks. Writes `site/data/world.json` +
+  `site/data/height.bin.gz` (Int16 decimetres, row-delta) and assembles `site/`.
+- `tools/fetch_osm.py` (Overpass, highways/water incl. relations/POIs, IDs preserved),
+  `tools/fetch_dem.py` (GLO-30 tiles -> `data/glo30.json`, needs rasterio),
+  `tools/check_world.py` (automated check: no road surface below terrain).
+- `data/overrides.json` - owner corrections keyed by OSM ID (name/width/surface/hidden/
+  bridgeHeight), applied at bake so re-fetches do not erase them.
+- Rendering and player physics sample the SAME heightfield triangles (cell a-b-d / a-d-c
+  diagonal). Do not introduce a second height source.
+- Terrain chunks 256 m / 3 LODs / skirts / time-sliced build queue; roads merged per
+  512 m chunk. Keep draw calls < ~150 and no long frame stalls.
 
 ## Hard rules
 
-- **No Google Maps tiles, names, or scraped data.** Terms forbid it. OSM (ODbL) for
-  roads/water/places, Esri imagery with attribution, Open-Meteo elevation.
-- Keep attribution visible in the HUD (OSM, Open-Meteo, Esri/Maxar/Earthstar).
-- Must run well on a mid-range Android phone (owner tests on a Moto G40 Fusion, portrait).
-  Use instancing for repeated objects (trees, later buildings), cap pixel ratio at 2,
-  avoid per-object meshes in the thousands.
-- Lifesize scale is the point: real metres, real elevation, eye height 1.7 m in FPV.
-  Do not exaggerate terrain height by default.
-- Be honest about exactness: OSM shapes/positions are real; road widths, tree positions
-  and (later) building heights/colours are estimates unless sourced. Say so in README/commits.
-- UI: compact, single-row bottom bar, works in portrait. Orbit + Walk FPV modes both stay.
+- **No Google Maps tiles, names, or scraped data.** No self-hosted satellite basemap.
+  OSM (ODbL) for roads/water/places; Copernicus WorldDEM-30 for elevation.
+- Attribution visible in HUD/title/menu: OSM contributors ODbL; "produced using Copernicus
+  WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018
+  provided under COPERNICUS by the European Union and ESA; all rights reserved" plus the
+  Copernicus liability notice (exact strings live in world.json meta.attribution).
+- 1 unit = 1 metre, no terrain exaggeration. Never invent roads, names or water; put
+  uncertain items in a list for Om to confirm.
+- Must run well on a Moto G40 Fusion (portrait) and ThinkPad X270 (Low target: stable
+  30 FPS, <100 draw calls - Phase 2 presets). Never claim an FPS you did not measure on
+  that device. FPS meter uses real frame intervals, not clamped dt.
+- Be honest about exactness: OSM shapes are real; road widths, lake levels and (later)
+  building heights/colours are estimates unless sourced. Say so in README/commits.
+- Deploy only with Om's go-ahead. Commit and push every deploy in the same session.
+  Other AIs also commit here: fetch/pull --rebase before pushing, preserve their work.
+- Browser QA on a cloud browser only, never the owner's Chrome (he said so 2026-12-28).
 
 ## Verify before claiming done
 
-1. `python3 build.py` - check printed counts (roads, water, trees, labels).
-2. Extract the inline script and `node --check` it.
-3. Deploy `site/` to Cloudflare Pages `haflong-3d` only with the owner's go-ahead,
-   then visually check the live page (terrain, roads, water, labels, FPV) - a blank
-   canvas with working buttons is a failure.
-4. Every deploy gets committed and pushed in the same session.
-
-## Next layers (in order)
-
-1. Buildings: OSM building footprints extruded (check coverage first - audit before promising),
-   landmark buildings hand-modelled from photos.
-2. Local road names from the owner; market shop signboards.
-3. Collision, drivable vehicle, traffic, day/night.
+1. `python3 build.py` - check printed counts and sizes.
+2. `python3 tools/check_world.py` - must exit 0 (0 road samples below terrain).
+3. `node --check` every `src/*.js`.
+4. Deploy `site/` only with go-ahead, then visually check live: title -> orbit -> menu ->
+   map -> FPV, portrait and landscape. A blank canvas with working buttons is a failure.
