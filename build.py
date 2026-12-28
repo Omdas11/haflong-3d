@@ -2,7 +2,7 @@
 """Build Haflong 3D roads-only v1 from OSM highways + elevation grid."""
 import json, math, os, collections, random, statistics
 
-ROOT = os.path.expanduser('~/workspace/haflong-3d')
+ROOT = os.path.dirname(os.path.abspath(__file__))
 S, W, N, E = 25.140, 92.995, 25.190, 93.040
 LAT0, LON0 = 25.1645049, 93.0175990
 MX = 111320 * math.cos(math.radians(LAT0))  # metres per degree lon

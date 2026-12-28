@@ -233,14 +233,67 @@ const camera=new THREE.PerspectiveCamera(innerWidth<innerHeight?66:58,innerWidth
 const hemi=new THREE.HemisphereLight(0xe4f2ff,0x35543c,0.95); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe9c4,0.85);
 sun.position.set(-1600,2300,1000); scene.add(sun);
-// soft sky dome gradient
+const sunDir=sun.position.clone().normalize();
+// procedural atmospheric sky dome (horizon haze, sun halo, soft clouds, night stars)
+const skyUniforms={
+  uTime:{value:0},
+  uSunDir:{value:sunDir.clone()},
+  uTop:{value:new THREE.Color(0x4b87c2)},
+  uMid:{value:new THREE.Color(0x9bc4e2)},
+  uHorizon:{value:new THREE.Color(0xe6e3d3)},
+  uSunCol:{value:new THREE.Color(0xffe7b8)},
+  uNight:{value:0.0}
+};
+window.__skyMat=new THREE.ShaderMaterial({
+  uniforms:skyUniforms,
+  side:THREE.BackSide,
+  depthWrite:false,
+  fog:false,
+  vertexShader:`varying vec3 vDir;
+    void main(){
+      vDir=normalize(position);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+    }`,
+  fragmentShader:`uniform float uTime, uNight;
+    uniform vec3 uSunDir, uTop, uMid, uHorizon, uSunCol;
+    varying vec3 vDir;
+    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
+    float vnoise(vec2 p){
+      vec2 i=floor(p), f=fract(p);
+      f=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),
+                 mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+    }
+    void main(){
+      vec3 d=normalize(vDir);
+      float h=clamp(d.y,0.0,1.0);
+      vec3 col=mix(uHorizon,uMid,smoothstep(0.0,0.28,h));
+      col=mix(col,uTop,smoothstep(0.22,0.88,h));
+      float sunAmt=max(dot(d,normalize(uSunDir)),0.0);
+      float halo=pow(sunAmt,12.0)*0.35 + pow(sunAmt,240.0)*1.35;
+      col+=uSunCol*halo*(1.0-uNight*0.75);
+      // soft drifting high-altitude hill clouds
+      if(d.y>0.03){
+        vec2 uv=d.xz/(d.y+0.18)*1.35+vec2(uTime*0.008,uTime*0.004);
+        float c=vnoise(uv)*0.6+vnoise(uv*2.3-vec2(uTime*0.012,0.0))*0.4;
+        float cloud=smoothstep(0.54,0.82,c)*smoothstep(0.03,0.24,d.y);
+        col=mix(col,mix(vec3(0.98,0.97,0.95),vec3(0.18,0.24,0.34),uNight),cloud*(0.52-uNight*0.28));
+      }
+      // crisp twinkling stars in night mode
+      if(uNight>0.01 && d.y>0.02){
+        vec2 sg=floor(d.xz/(d.y+0.25)*140.0);
+        float sr=hash(sg);
+        if(sr>0.992){
+          float tw=0.55+0.45*sin(uTime*2.4+sr*900.0);
+          col+=vec3(0.85,0.92,1.0)*tw*smoothstep(0.02,0.25,d.y)*uNight;
+        }
+      }
+      gl_FragColor=vec4(col,1.0);
+    }`
+});
 (function(){
-  const c=document.createElement('canvas'); c.width=4; c.height=256;
-  const g=c.getContext('2d'), gr=g.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,'#6fa8d8'); gr.addColorStop(0.55,'#a9cbe4'); gr.addColorStop(1,'#e8e4d2');
-  g.fillStyle=gr; g.fillRect(0,0,4,256);
-  window.__skyMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.BackSide,fog:false});
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(9000,24,14),window.__skyMat);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(9000,28,16),window.__skyMat);
+  dome.frustumCulled=false;
   scene.add(dome);
 })();
 
@@ -270,20 +323,30 @@ const satImg=new Image(); let satReady=false;
   terrainMats.streets=new THREE.MeshLambertMaterial({color:0xe6e0c8});
   terrainMats.satellite=new THREE.MeshLambertMaterial({color:0xffffff});
   terrainMats.night=new THREE.MeshLambertMaterial({color:0x46597a});
-  satImg.onload=()=>{
-    const tex=new THREE.Texture(satImg);
-    tex.encoding=THREE.sRGBEncoding; tex.anisotropy=4; tex.needsUpdate=true;
-    terrainMats.satellite.map=tex; terrainMats.satellite.bumpMap=tex;
-    terrainMats.satellite.bumpScale=1.6; terrainMats.satellite.needsUpdate=true;
-    terrainMats.night.map=tex; terrainMats.night.needsUpdate=true;
-    satReady=true; progress(100,'Ready');
+  function finishLoading(){
     setTimeout(()=>{
       const l=document.getElementById('loading');
       l.style.opacity='0'; setTimeout(()=>l.style.display='none',650);
       if(!started)document.getElementById('title').style.display='flex';
     },250);
+  }
+  satImg.onload=()=>{
+    if(!satImg.naturalWidth){ finishLoading(); return; }
+    const tex=new THREE.Texture(satImg);
+    tex.encoding=THREE.sRGBEncoding;
+    tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    tex.needsUpdate=true;
+    terrainMats.satellite.map=tex; terrainMats.satellite.bumpMap=tex;
+    terrainMats.satellite.bumpScale=1.6; terrainMats.satellite.needsUpdate=true;
+    terrainMats.night.map=tex; terrainMats.night.needsUpdate=true;
+    satReady=true; progress(100,'Ready');
+    finishLoading();
   };
-  satImg.onerror=()=>{ progress(100,'Ready (satellite unavailable)'); satImg.onload&&satImg.onload(); };
+  satImg.onerror=()=>{
+    progress(100,'Ready (terrain mode)');
+    if(mapType==='satellite'){ mapType='terrain'; terrainMesh.material=terrainMats.terrain; }
+    finishLoading();
+  };
   progress(35,'Loading satellite ground...');
   satImg.src='satellite.jpg';
   terrainMesh=new THREE.Mesh(geo,terrainMats.satellite);
@@ -315,6 +378,8 @@ function asphaltTexture(){
     g.fillRect(Math.random()*128,Math.random()*128,1.6,1.6);
   }
   const tex=new THREE.CanvasTexture(c);
+  tex.encoding=THREE.sRGBEncoding;
+  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
   return tex;
 }
@@ -440,16 +505,56 @@ function polygonMesh(pts,yFor,material){
   geo.computeVertexNormals();
   return new THREE.Mesh(geo,material);
 }
-const waterMat=new THREE.MeshPhongMaterial({color:0x17648f,transparent:true,opacity:0.95,
-  shininess:90,specular:0x5f93b8,side:THREE.DoubleSide});
+const waterUniforms={
+  uTime:{value:0},
+  uSunDir:{value:sunDir.clone()},
+  uDeep:{value:new THREE.Color(0x135a82)},
+  uShallow:{value:new THREE.Color(0x2d8ab3)},
+  uSky:{value:new THREE.Color(0xa9cbe4)},
+  uFogCol:{value:new THREE.Color(0xbcd3e2)},
+  uFogNear:{value:2600.0},
+  uFogFar:{value:9200.0},
+  uNight:{value:0.0}
+};
+const waterMat=new THREE.ShaderMaterial({
+  uniforms:waterUniforms,
+  transparent:true,
+  side:THREE.DoubleSide,
+  vertexShader:`varying vec3 vWPos;
+    void main(){
+      vec4 wp=modelMatrix*vec4(position,1.0);
+      vWPos=wp.xyz;
+      gl_Position=projectionMatrix*viewMatrix*wp;
+    }`,
+  fragmentShader:`uniform float uTime, uFogNear, uFogFar, uNight;
+    uniform vec3 uSunDir, uDeep, uShallow, uSky, uFogCol;
+    varying vec3 vWPos;
+    void main(){
+      vec2 p=vWPos.xz*0.09;
+      float w1=sin(p.x*1.7+uTime*0.85)*cos(p.y*1.3-uTime*0.65);
+      float w2=sin(p.x*3.1-p.y*2.4+uTime*1.25)*0.5;
+      float w3=cos(p.x*0.6+p.y*2.9-uTime*0.5)*0.4;
+      vec3 N=normalize(vec3((w1+w2)*0.08,1.0,(w2+w3)*0.08));
+      vec3 V=normalize(cameraPosition-vWPos);
+      float fres=pow(1.0-max(dot(N,V),0.0),3.2);
+      vec3 base=mix(uDeep,uShallow,clamp(0.35+(w1+w3)*0.18,0.0,1.0));
+      vec3 col=mix(base,uSky,fres*0.68);
+      vec3 H=normalize(normalize(uSunDir)+V);
+      float spec=pow(max(dot(N,H),0.0),88.0)*(0.65-uNight*0.45);
+      col+=vec3(1.0,0.95,0.82)*spec;
+      float dist=length(cameraPosition-vWPos);
+      float fogF=smoothstep(uFogNear,uFogFar,dist);
+      col=mix(col,uFogCol,fogF);
+      gl_FragColor=vec4(col,0.92);
+    }`
+});
 DATA.water.forEach(w=>{const m=polygonMesh(w.p,()=>w.y-BASE+0.35,waterMat); if(m)scene.add(m);});
 (function rivers(){
   const byType={};
   DATA.rivers.forEach(r=>{(byType[r.t]=byType[r.t]||[]).push(r.p);});
   Object.keys(byType).forEach(t=>{
     const geo=ribbonGeometry(byType[t],t==='river'?7.5:3.6,0.32,0);
-    scene.add(new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:0x2b7fb8,transparent:true,
-      opacity:0.9,shininess:120,specular:0x99d6ff,side:THREE.DoubleSide})));
+    scene.add(new THREE.Mesh(geo,waterMat));
   });
 })();
 const pitchMat=new THREE.MeshLambertMaterial({color:0x7fae56,side:THREE.DoubleSide});
@@ -501,7 +606,28 @@ const mistGroup=new THREE.Group(); scene.add(mistGroup);
   });
 })();
 
-/* ================= trees ================= */
+/* ================= trees (merged multi-part silhouettes, 3 draw calls) ================= */
+function mergeGeos(geos){
+  const list=geos.map(g=>{
+    const ng=g.index?g.toNonIndexed():g.clone();
+    ng.computeVertexNormals();
+    return ng;
+  });
+  let total=0;
+  list.forEach(g=>total+=g.attributes.position.count);
+  const pos=new Float32Array(total*3), nrm=new Float32Array(total*3);
+  let off=0;
+  list.forEach(g=>{
+    const p=g.attributes.position.array, n=g.attributes.normal.array;
+    pos.set(p,off*3); nrm.set(n,off*3);
+    off+=g.attributes.position.count;
+    g.dispose();
+  });
+  const out=new THREE.BufferGeometry();
+  out.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  out.setAttribute('normal',new THREE.BufferAttribute(nrm,3));
+  return out;
+}
 const treeGroup=new THREE.Group(); scene.add(treeGroup);
 progress(70,'Planting trees...');
 (function trees(){
@@ -520,43 +646,92 @@ progress(70,'Planting trees...');
     if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     treeGroup.add(mesh);
   }
-  addInstanced(DATA.trees,new THREE.CylinderGeometry(0.16,0.24,2.6,5),
-    new THREE.MeshLambertMaterial({color:0x5d4630}),1.3,(d,s)=>d.scale.set(s,s,s),null);
-  addInstanced(pines,new THREE.ConeGeometry(2.1,7.5,7),
-    new THREE.MeshLambertMaterial({color:0xffffff}),6.2,(d,s)=>d.scale.set(s,s,s),
-    (c,t,i)=>c.setHSL(0.36+((i*37)%10)*0.006,0.52,0.19+((i*53)%10)*0.012));
-  addInstanced(broad,new THREE.IcosahedronGeometry(2.7,0),
-    new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),5.2,(d,s)=>d.scale.set(s,s*0.82,s),
-    (c,t,i)=>c.setHSL(0.30+((i*41)%10)*0.008,0.5,0.23+((i*29)%10)*0.014));
+  addInstanced(DATA.trees,new THREE.CylinderGeometry(0.15,0.25,2.9,5),
+    new THREE.MeshLambertMaterial({color:0x5a422b}),1.45,(d,s)=>d.scale.set(s,s,s),null);
+  // 3-tier Himalayan pine silhouette in one draw call
+  const p1=new THREE.ConeGeometry(2.45,4.2,6); p1.translate(0,-1.2,0);
+  const p2=new THREE.ConeGeometry(1.9,3.8,6); p2.translate(0,0.8,0);
+  const p3=new THREE.ConeGeometry(1.25,3.2,6); p3.translate(0,2.55,0);
+  addInstanced(pines,mergeGeos([p1,p2,p3]),
+    new THREE.MeshLambertMaterial({color:0xffffff}),5.4,(d,s)=>d.scale.set(s,s,s),
+    (c,t,i)=>c.setHSL(0.36+((i*37)%10)*0.006,0.50,0.18+((i*53)%10)*0.013));
+  // 3-lobe broadleaf crown in one draw call
+  const b1=new THREE.IcosahedronGeometry(2.2,0); b1.scale(1.15,0.82,1.1); b1.translate(0,0,0);
+  const b2=new THREE.IcosahedronGeometry(1.65,0); b2.translate(1.3,-0.35,0.7);
+  const b3=new THREE.IcosahedronGeometry(1.55,0); b3.translate(-1.2,-0.25,-0.8);
+  addInstanced(broad,mergeGeos([b1,b2,b3]),
+    new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),5.0,(d,s)=>d.scale.set(s,s,s),
+    (c,t,i)=>c.setHSL(0.30+((i*41)%10)*0.008,0.48,0.22+((i*29)%10)*0.015));
 })();
 
-/* ================= ground detail: grass + rocks ================= */
+/* ================= ground detail: optimized grass tufts ================= */
+let grassMesh=null;
 (function groundDetail(){
   let seed=987654321;
   const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
   const dummy=new THREE.Object3D(), col=new THREE.Color();
-  const N=13000;
-  const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(0.42,1.15,5),
-    new THREE.MeshLambertMaterial({color:0xffffff}),N);
+  const N=9500;
+  // open-ended 3-sided cone cuts grass triangle count by >65% vs 5-sided closed cone
+  const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(0.40,1.25,3,1,true),
+    new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}),N);
   let placed=0,guard=0;
   while(placed<N&&guard++<N*6){
-    const a=rnd()*Math.PI*2, r=Math.pow(rnd(),0.55)*1150;
+    const a=rnd()*Math.PI*2, r=Math.pow(rnd(),0.55)*1050;
     const x=Math.cos(a)*r, z=Math.sin(a)*r;
     if(DATA.water.some(w=>{let inside=false;const p=w.p;
       for(let i=0,j=p.length-1;i<p.length;j=i++){
         if(((p[i][1]>z)!==(p[j][1]>z))&&(x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0]))inside=!inside;}
       return inside;}))continue;
-    dummy.position.set(x,Y(x,z,0.32),z);
+    dummy.position.set(x,Y(x,z,0.34),z);
     dummy.rotation.set((rnd()-0.5)*0.35,rnd()*Math.PI,(rnd()-0.5)*0.35);
-    const sc=0.7+rnd()*1.5; dummy.scale.set(sc,sc,sc);
+    const sc=0.75+rnd()*1.55; dummy.scale.set(sc,sc,sc);
     dummy.updateMatrix(); grass.setMatrixAt(placed,dummy.matrix);
-    col.setHSL(0.29+rnd()*0.07,0.5,0.2+rnd()*0.16); grass.setColorAt(placed,col);
+    col.setHSL(0.28+rnd()*0.07,0.48,0.20+rnd()*0.17); grass.setColorAt(placed,col);
     placed++;
   }
   grass.count=placed; grass.instanceMatrix.needsUpdate=true;
   if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
+  grassMesh=grass;
   scene.add(grass);
 })();
+
+/* subtle ambient sunlit motes in FPV */
+const MOTE_N=70, motePos=new Float32Array(MOTE_N*3), moteSeed=[];
+let motePoints;
+(function initMotes(){
+  for(let i=0;i<MOTE_N;i++){
+    motePos[i*3]=(Math.random()-0.5)*46;
+    motePos[i*3+1]=Math.random()*12;
+    motePos[i*3+2]=(Math.random()-0.5)*46;
+    moteSeed.push([Math.random()*6.28,0.35+Math.random()*0.65]);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(motePos,3));
+  motePoints=new THREE.Points(g,new THREE.PointsMaterial({
+    color:0xfff3c8,size:0.22,transparent:true,opacity:0.45,depthWrite:false,blending:THREE.AdditiveBlending
+  }));
+  motePoints.visible=false; motePoints.frustumCulled=false;
+  scene.add(motePoints);
+})();
+function stepMotes(now,dt){
+  const show=mode==='fpv'&&!reduceMotion&&qualityMode!=='smooth'&&mapType!=='night';
+  motePoints.visible=show;
+  if(!show)return;
+  const px=player.pos.x, py=player.pos.y, pz=player.pos.z, t=now*0.0005;
+  for(let i=0;i<MOTE_N;i++){
+    const idx=i*3, ph=moteSeed[i][0], sp=moteSeed[i][1];
+    motePos[idx]+=Math.sin(t+ph)*dt*0.6*sp;
+    motePos[idx+1]+=Math.cos(t*1.2+ph)*dt*0.35*sp;
+    motePos[idx+2]+=Math.cos(t*0.9+ph)*dt*0.55*sp;
+    if(motePos[idx]>px+24)motePos[idx]-=48;
+    else if(motePos[idx]<px-24)motePos[idx]+=48;
+    if(motePos[idx+1]>py+8)motePos[idx+1]-=14;
+    else if(motePos[idx+1]<py-6)motePos[idx+1]+=14;
+    if(motePos[idx+2]>pz+24)motePos[idx+2]-=48;
+    else if(motePos[idx+2]<pz-24)motePos[idx+2]+=48;
+  }
+  motePoints.geometry.attributes.position.needsUpdate=true;
+}
 
 /* near-ground detail disc (breaks satellite smear in FPV) */
 let detailDisc,detailSnap=[1e9,1e9];
@@ -570,8 +745,10 @@ let detailDisc,detailSnap=[1e9,1e9];
     g.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*4,1+Math.random()*3);
   }
   const tex=new THREE.CanvasTexture(c);
+  tex.encoding=THREE.sRGBEncoding;
+  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(14,14);
-  const geo=new THREE.PlaneGeometry(120,120,30,30); geo.rotateX(-Math.PI/2);
+  const geo=new THREE.PlaneGeometry(120,120,22,22); geo.rotateX(-Math.PI/2);
   detailDisc=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,transparent:true,
     opacity:0.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
   detailDisc.renderOrder=1; detailDisc.visible=false; detailDisc.frustumCulled=false;
@@ -654,21 +831,26 @@ function flyTo(lat,lon,d,p,y){
   goal={x,z,y:Y(x,z,0),d:d||1200,p:p===undefined?0.8:p,yaw:y===undefined?yaw:y,t:0,
     sx:target.x,sz:target.z,sy:target.y,sd:dist,sp:pitch,syaw:yaw};
 }
-let toastName='';
+const ALL_PLACES=DATA.labels.concat(DATA.places);
+const toastEl=document.getElementById('placeToast'), coordsEl=document.getElementById('coords');
+let toastName='', toastLastX=1e9, toastLastZ=1e9;
 function updateToast(x,z){
+  if(Math.abs(x-toastLastX)+Math.abs(z-toastLastZ)<6)return;
+  toastLastX=x; toastLastZ=z;
   let best=null,bd=1e12;
-  DATA.labels.concat(DATA.places).forEach(l=>{
-    const d=Math.hypot(l.p[0]-x,l.p[1]-z);
-    if(d<bd){bd=d;best=l;}
-  });
-  const name=best&&bd<900?best.name:'Haflong';
+  for(let i=0;i<ALL_PLACES.length;i++){
+    const l=ALL_PLACES[i], dx=l.p[0]-x, dz=l.p[1]-z, d2=dx*dx+dz*dz;
+    if(d2<bd){bd=d2;best=l;}
+  }
+  const elev=Math.round(elevAt(x,z));
+  const name=best&&bd<810000?best.name:'Haflong';
   if(name!==toastName){
     toastName=name;
-    document.querySelector('#placeToast').innerHTML=
-      name.replace(/</g,'&lt;')+' <small>'+Math.round(elevAt(x,z))+' m</small>';
+    toastEl.innerHTML=name.replace(/</g,'&lt;')+' <small>'+elev+' m</small>';
   }
-  document.getElementById('coords').textContent=
-    (LAT0-z/MZ).toFixed(5)+', '+(LON0+x/MX).toFixed(5)+' | '+Math.round(elevAt(x,z))+' m';
+  if(mode!=='fpv'){
+    coordsEl.textContent=(LAT0-z/MZ).toFixed(5)+', '+(LON0+x/MX).toFixed(5)+' | '+elev+' m';
+  }
 }
 
 /* ================= map types ================= */
@@ -682,15 +864,33 @@ function setMapType(type){
     scene.fog.near=900; scene.fog.far=5200;
     hemi.intensity=0.52; sun.intensity=0.16; sun.color.set(0x9db8e8);
     lampGroup.visible=true; mistGroup.visible=false;
-    if(window.__skyMat)window.__skyMat.color.set(0x24344d);
-    waterMat.color.set(0x0d3a5c);
+    skyUniforms.uTop.value.set(0x07101f);
+    skyUniforms.uMid.value.set(0x112038);
+    skyUniforms.uHorizon.value.set(0x1d2f49);
+    skyUniforms.uNight.value=1.0;
+    waterUniforms.uDeep.value.set(0x082238);
+    waterUniforms.uShallow.value.set(0x133c5c);
+    waterUniforms.uSky.value.set(0x1f3554);
+    waterUniforms.uFogCol.value.set(0x12233a);
+    waterUniforms.uFogNear.value=900.0;
+    waterUniforms.uFogFar.value=5200.0;
+    waterUniforms.uNight.value=1.0;
   }else{
     scene.background.set(0xa9cbe4); scene.fog.color.set(0xbcd3e2);
     scene.fog.near=2600; scene.fog.far=9200;
     hemi.intensity=0.95; sun.intensity=0.85; sun.color.set(0xffe9c4);
-    lampGroup.visible=false; mistGroup.visible=true;
-    if(window.__skyMat)window.__skyMat.color.set(0xffffff);
-    waterMat.color.set(0x1a6ea6);
+    lampGroup.visible=false; mistGroup.visible=!reduceMotion;
+    skyUniforms.uTop.value.set(0x4b87c2);
+    skyUniforms.uMid.value.set(0x9bc4e2);
+    skyUniforms.uHorizon.value.set(0xe6e3d3);
+    skyUniforms.uNight.value=0.0;
+    waterUniforms.uDeep.value.set(0x135a82);
+    waterUniforms.uShallow.value.set(0x2d8ab3);
+    waterUniforms.uSky.value.set(0xa9cbe4);
+    waterUniforms.uFogCol.value.set(0xbcd3e2);
+    waterUniforms.uFogNear.value=2600.0;
+    waterUniforms.uFogFar.value=9200.0;
+    waterUniforms.uNight.value=0.0;
   }
 }
 document.querySelectorAll('#mapTypes button').forEach(b=>
@@ -1110,12 +1310,25 @@ let last=performance.now(),frame=0,fpsEMA=60;
 function tick(now){
   requestAnimationFrame(tick);
   const dt=Math.min(0.05,(now-last)/1000); last=now; frame++;
-  // drifting mist
-  mistGroup.children.forEach((sp,i)=>{
-    sp.position.x+=Math.sin(now*0.00005+sp.userData.phase)*dt*7;
-  });
+  const sec=now*0.001;
+  skyUniforms.uTime.value=sec;
+  waterUniforms.uTime.value=sec;
+  // drifting mist (only when visible)
+  if(mistGroup.visible){
+    const ch=mistGroup.children;
+    for(let i=0;i<ch.length;i++){
+      const sp=ch[i];
+      sp.position.x+=Math.sin(now*0.00005+sp.userData.phase)*dt*7;
+    }
+  }
   stepDust(dt);
-  if(started)updateDetailDisc();
+  if(started){
+    updateDetailDisc();
+    stepMotes(now,dt);
+  }
+  if(grassMesh){
+    grassMesh.visible=qualityMode!=='smooth'&&(mode==='fpv'||dist<3200);
+  }
   // adaptive resolution + fps meter (performance-optimization)
   fpsEMA=fpsEMA*0.95+(1/Math.max(dt,0.001))*0.05;
   if(frame%30===0){
