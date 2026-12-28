@@ -38,6 +38,7 @@
   #menuBtn{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top))}
   #modeBar{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px}
   #placeToast{position:absolute;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));
+    max-width:46vw;overflow:hidden;text-overflow:ellipsis;
     background:rgba(11,46,36,.78);border:1px solid rgba(246,239,221,.3);border-radius:999px;
     padding:8px 16px;font-size:13px;font-weight:700;white-space:nowrap;backdrop-filter:blur(6px)}
   #placeToast small{opacity:.75;font-weight:600}
@@ -48,6 +49,10 @@
   #coords{position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:11px;
     background:rgba(11,46,36,.7);padding:6px 10px;border-radius:999px}
   body.fpv #coords,body.fpv #modeBar{display:none}
+  @media (max-width:760px){
+    #placeToast{top:calc(58px + env(safe-area-inset-top));max-width:72vw}
+    body.fpv #placeToast{top:calc(12px + env(safe-area-inset-top));max-width:52vw}
+  }
   /* ---------- menu panel ---------- */
   #menu{position:fixed;left:0;top:0;bottom:0;z-index:50;width:min(330px,88vw);
     background:linear-gradient(180deg,var(--pine2),var(--pine));color:var(--cream);
@@ -268,7 +273,8 @@ const satImg=new Image(); let satReady=false;
   satImg.onload=()=>{
     const tex=new THREE.Texture(satImg);
     tex.encoding=THREE.sRGBEncoding; tex.anisotropy=4; tex.needsUpdate=true;
-    terrainMats.satellite.map=tex; terrainMats.satellite.needsUpdate=true;
+    terrainMats.satellite.map=tex; terrainMats.satellite.bumpMap=tex;
+    terrainMats.satellite.bumpScale=1.6; terrainMats.satellite.needsUpdate=true;
     terrainMats.night.map=tex; terrainMats.night.needsUpdate=true;
     satReady=true; progress(100,'Ready');
     setTimeout(()=>{
@@ -460,13 +466,20 @@ const lampGroup=new THREE.Group(); lampGroup.visible=false; scene.add(lampGroup)
       if(acc>55){acc=0;pts.push(line[i]);}
     }
   });
-  const geo=new THREE.SphereGeometry(0.55,8,6);
+  const geo=new THREE.SphereGeometry(0.95,8,6);
   const mat=new THREE.MeshBasicMaterial({color:0xffc46b});
   const mesh=new THREE.InstancedMesh(geo,mat,pts.length);
   const d=new THREE.Object3D();
   pts.forEach((p,i)=>{d.position.set(p[0],Y(p[0],p[1],5.2),p[1]);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);});
   mesh.instanceMatrix.needsUpdate=true;
   lampGroup.add(mesh);
+  const glowPos=new Float32Array(pts.length*3);
+  pts.forEach((p,i)=>{glowPos[i*3]=p[0];glowPos[i*3+1]=Y(p[0],p[1],5.2);glowPos[i*3+2]=p[1];});
+  const gg=new THREE.BufferGeometry();
+  gg.setAttribute('position',new THREE.BufferAttribute(glowPos,3));
+  const glow=new THREE.Points(gg,new THREE.PointsMaterial({color:0xffb85c,size:7,
+    transparent:true,opacity:0.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+  glow.frustumCulled=false; lampGroup.add(glow);
 })();
 // valley mist sprites
 const mistGroup=new THREE.Group(); scene.add(mistGroup);
@@ -515,6 +528,34 @@ progress(70,'Planting trees...');
   addInstanced(broad,new THREE.IcosahedronGeometry(2.7,0),
     new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),5.2,(d,s)=>d.scale.set(s,s*0.82,s),
     (c,t,i)=>c.setHSL(0.30+((i*41)%10)*0.008,0.5,0.23+((i*29)%10)*0.014));
+})();
+
+/* ================= ground detail: grass + rocks ================= */
+(function groundDetail(){
+  let seed=987654321;
+  const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  const dummy=new THREE.Object3D(), col=new THREE.Color();
+  const N=4200;
+  const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(0.32,0.85,5),
+    new THREE.MeshLambertMaterial({color:0xffffff}),N);
+  let placed=0,guard=0;
+  while(placed<N&&guard++<N*6){
+    const a=rnd()*Math.PI*2, r=Math.pow(rnd(),0.6)*1500;
+    const x=Math.cos(a)*r, z=Math.sin(a)*r;
+    if(DATA.water.some(w=>{let inside=false;const p=w.p;
+      for(let i=0,j=p.length-1;i<p.length;j=i++){
+        if(((p[i][1]>z)!==(p[j][1]>z))&&(x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0]))inside=!inside;}
+      return inside;}))continue;
+    dummy.position.set(x,Y(x,z,0.32),z);
+    dummy.rotation.set((rnd()-0.5)*0.35,rnd()*Math.PI,(rnd()-0.5)*0.35);
+    const sc=0.7+rnd()*1.5; dummy.scale.set(sc,sc,sc);
+    dummy.updateMatrix(); grass.setMatrixAt(placed,dummy.matrix);
+    col.setHSL(0.29+rnd()*0.07,0.5,0.2+rnd()*0.16); grass.setColorAt(placed,col);
+    placed++;
+  }
+  grass.count=placed; grass.instanceMatrix.needsUpdate=true;
+  if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
+  scene.add(grass);
 })();
 
 /* ================= labels ================= */
@@ -685,6 +726,9 @@ function setMode(m,fullscreen){
   document.getElementById('joy').style.display=fpv?'block':'none';
   document.getElementById('fpvBtns').style.display=fpv?'flex':'none';
   menu.classList.remove('open');
+  [labelGroup,placeGroup].forEach(gr=>gr.children.forEach(sp=>{
+    if(sp.isSprite)sp.material.depthTest=fpv;
+  }));
   if(fpv){
     if(dist<500&&started){player.pos.set(target.x,Y(target.x,target.z,1.7),target.z);player.yaw=player.tyaw=yaw+Math.PI;player.pitch=player.tpitch=-0.06;}
     player.vy=0; player.vel.set(0,0,0);
@@ -755,7 +799,7 @@ function drawBigMap(){
   bigMap.width=r.width*devicePixelRatio; bigMap.height=r.height*devicePixelRatio;
   const g=bigMap.getContext('2d'), w=bigMap.width, h=bigMap.height;
   // fit bbox preserving aspect
-  const scale=Math.min(w/(X1-X0),h/(ZS-ZN));
+  const scale=Math.max(w/(X1-X0),h/(ZS-ZN));
   const ox=(w-(X1-X0)*scale)/2, oy=(h-(ZS-ZN)*scale)/2;
   bigMap._fit={scale,ox,oy};
   g.fillStyle='#0e3527'; g.fillRect(0,0,w,h);
@@ -775,13 +819,22 @@ function drawBigMap(){
   });
   // landmarks
   g.font='700 '+(12*devicePixelRatio)+'px system-ui'; g.textAlign='left';
+  const drawn=[];
   DATA.labels.forEach(l=>{
     const mx=ox+(l.p[0]-X0)*scale,my=oy+(l.p[1]-ZN)*scale;
+    if(mx<-20||mx>w+20||my<-20||my>h+20)return;
     g.fillStyle='#e9a13b'; g.beginPath();
     g.arc(mx,my,4*devicePixelRatio,0,7); g.fill();
-    g.fillStyle='#fff'; g.shadowColor='#000'; g.shadowBlur=4;
-    g.fillText(l.name,mx+7*devicePixelRatio,my+4*devicePixelRatio);
-    g.shadowBlur=0;
+    const tw=g.measureText(l.name).width;
+    let tx=mx+7*devicePixelRatio;
+    if(tx+tw>w-6)tx=mx-tw-7*devicePixelRatio;
+    const ty=Math.max(14*devicePixelRatio,Math.min(h-8*devicePixelRatio,my+4*devicePixelRatio));
+    if(drawn.some(d=>Math.abs(d[0]-tx)<Math.max(d[2],tw)*0.82&&Math.abs(d[1]-ty)<15*devicePixelRatio))return;
+    drawn.push([tx,ty,tw]);
+    g.fillStyle='rgba(9,42,32,0.72)';
+    g.fillRect(tx-4*devicePixelRatio,ty-11*devicePixelRatio,tw+8*devicePixelRatio,15*devicePixelRatio);
+    g.fillStyle='#fff';
+    g.fillText(l.name,tx,ty);
   });
   const px=mode==='fpv'?player.pos.x:target.x, pz=mode==='fpv'?player.pos.z:target.z;
   const mx=ox+(px-X0)*scale,my=oy+(pz-ZN)*scale;
@@ -1077,7 +1130,7 @@ function tick(now){
         Math.min(sp.userData.baseW,d*(sp.userData.big?0.10:0.065)));
       sp.scale.set(w,w*(sp.userData.big?33/175:15/88),1);
       sp.material.opacity=d>2600?0:Math.min(1,1.6-d/1600);
-      sp.visible=sp.material.opacity>0.03&&!(!sp.userData.big&&mode==='fpv'&&d>650);
+      sp.visible=sp.material.opacity>0.03&&!(!sp.userData.big&&mode==='fpv'&&d>340)&&!(sp.userData.big&&mode==='fpv'&&d>1500);
     });
   });
   if(started&&frame%6===0)drawMinimap();
