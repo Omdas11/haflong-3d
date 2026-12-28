@@ -167,6 +167,7 @@
     <button data-q="auto" class="on">Auto</button>
     <button data-q="high">High</button>
     <button data-q="smooth">Smooth</button>
+    <button data-q="eco">Eco (30fps)</button>
     <button id="btnMotion">Reduce motion: Off</button>
   </div>
   <h3>Sound</h3>
@@ -219,7 +220,7 @@ function progress(pct,msg){ loadFill.style.width=pct+'%'; if(msg)loadMsg.textCon
 /* ================= scene / theme ================= */
 const app=document.getElementById('app');
 const renderer=new THREE.WebGLRenderer({antialias:true});
-let qualityMode='auto', pixelCap=1.5;
+let qualityMode='auto', pixelCap=1.5, forceRender=true;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,pixelCap));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -727,7 +728,7 @@ let motePoints;
   scene.add(motePoints);
 })();
 function stepMotes(now,dt){
-  const show=mode==='fpv'&&!reduceMotion&&qualityMode!=='smooth'&&mapType!=='night';
+  const show=mode==='fpv'&&!reduceMotion&&qualityMode!=='smooth'&&qualityMode!=='eco'&&mapType!=='night';
   motePoints.visible=show;
   if(!show)return;
   const px=player.pos.x, py=player.pos.y, pz=player.pos.z, t=now*0.0005;
@@ -922,14 +923,16 @@ document.getElementById('menuBtn').addEventListener('click',()=>{
 document.querySelectorAll('#qualitySeg [data-q]').forEach(b=>b.addEventListener('click',()=>{
   qualityMode=b.dataset.q;
   document.querySelectorAll('#qualitySeg [data-q]').forEach(x=>x.classList.toggle('on',x===b));
-  pixelCap=qualityMode==='high'?1.75:qualityMode==='smooth'?1.0:1.5;
+  pixelCap=qualityMode==='high'?1.75:(qualityMode==='smooth'||qualityMode==='eco')?1.0:1.5;
   renderer.setPixelRatio(Math.min(devicePixelRatio,pixelCap));
+  forceRender=true;
 }));
 document.getElementById('btnMotion').addEventListener('click',function(){
   reduceMotion=!reduceMotion;
   this.textContent='Reduce motion: '+(reduceMotion?'On':'Off');
   this.classList.toggle('on',reduceMotion);
   mistGroup.visible=!reduceMotion&&mapType!=='night';
+  forceRender=true;
 });
 document.getElementById('menuClose').addEventListener('click',()=>menu.classList.remove('open'));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
@@ -938,7 +941,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 }));
 function toggleLayer(id,fn){
   const b=document.getElementById(id);
-  b.addEventListener('click',()=>b.classList.toggle('on',fn()));
+  b.addEventListener('click',()=>{b.classList.toggle('on',fn());forceRender=true;});
 }
 toggleLayer('btnLabels',()=>{labelGroup.visible=!labelGroup.visible;
   placeGroup.visible=labelGroup.visible;return labelGroup.visible;});
@@ -1323,9 +1326,12 @@ function stepFpv(dt){
     player.pos.z-Math.cos(player.yaw)*Math.cos(player.pitch));
   updateToast(player.pos.x,player.pos.z);
 }
-let last=performance.now(),frame=0,fpsEMA=60;
+let last=performance.now(),lastDrawn=0,frame=0,fpsEMA=60;
+const lastCamPos=new THREE.Vector3(), lastCamQuat=new THREE.Quaternion();
 function tick(now){
   requestAnimationFrame(tick);
+  if(document.hidden){last=now;return;}
+  if(qualityMode==='eco'&&!forceRender&&now-last<32)return;
   const dt=Math.min(0.05,(now-last)/1000); last=now; frame++;
   const sec=now*0.001;
   skyUniforms.uTime.value=sec;
@@ -1344,7 +1350,7 @@ function tick(now){
     stepMotes(now,dt);
   }
   if(grassMesh){
-    grassMesh.visible=qualityMode!=='smooth'&&(mode==='fpv'||dist<3200);
+    grassMesh.visible=qualityMode!=='smooth'&&qualityMode!=='eco'&&(mode==='fpv'||dist<3200);
   }
   // adaptive resolution + fps meter (performance-optimization)
   fpsEMA=fpsEMA*0.95+(1/Math.max(dt,0.001))*0.05;
@@ -1405,8 +1411,14 @@ function tick(now){
       sp.visible=sp.material.opacity>0.03&&!(!sp.userData.big&&mode==='fpv'&&d>340)&&!(sp.userData.big&&mode==='fpv'&&d>1500);
     });
   });
+  const camMoved=camera.position.distanceToSquared(lastCamPos)>1e-4||Math.abs(camera.quaternion.dot(lastCamQuat))<0.999999;
+  if(qualityMode==='eco'&&started&&!goal&&!forceRender&&!camMoved&&now-lastDrawn<500)return;
   if(started&&frame%6===0)drawMinimap();
   renderer.render(scene,camera);
+  lastCamPos.copy(camera.position);
+  lastCamQuat.copy(camera.quaternion);
+  lastDrawn=now;
+  forceRender=false;
 }
 progress(92,'Opening the valley...');
 applyCam();
