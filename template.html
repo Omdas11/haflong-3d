@@ -240,7 +240,7 @@ const skyUniforms={
   uSunDir:{value:sunDir.clone()},
   uTop:{value:new THREE.Color(0x4b87c2)},
   uMid:{value:new THREE.Color(0x9bc4e2)},
-  uHorizon:{value:new THREE.Color(0xe6e3d3)},
+  uHorizon:{value:new THREE.Color(0xd9e6e2)},
   uSunCol:{value:new THREE.Color(0xffe7b8)},
   uNight:{value:0.0}
 };
@@ -714,8 +714,14 @@ let motePoints;
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(motePos,3));
+  const mc=document.createElement('canvas'); mc.width=mc.height=32;
+  const mg=mc.getContext('2d');
+  const mgr=mg.createRadialGradient(16,16,1,16,16,16);
+  mgr.addColorStop(0,'rgba(255,243,200,1)'); mgr.addColorStop(1,'rgba(255,243,200,0)');
+  mg.fillStyle=mgr; mg.fillRect(0,0,32,32);
   motePoints=new THREE.Points(g,new THREE.PointsMaterial({
-    color:0xfff3c8,size:0.22,transparent:true,opacity:0.45,depthWrite:false,blending:THREE.AdditiveBlending
+    color:0xfff3c8,size:0.4,map:new THREE.CanvasTexture(mc),transparent:true,opacity:0.4,
+    depthWrite:false,blending:THREE.AdditiveBlending
   }));
   motePoints.visible=false; motePoints.frustumCulled=false;
   scene.add(motePoints);
@@ -893,7 +899,7 @@ function setMapType(type){
     lampGroup.visible=false; mistGroup.visible=!reduceMotion;
     skyUniforms.uTop.value.set(0x4b87c2);
     skyUniforms.uMid.value.set(0x9bc4e2);
-    skyUniforms.uHorizon.value.set(0xe6e3d3);
+    skyUniforms.uHorizon.value.set(0xd9e6e2);
     skyUniforms.uNight.value=0.0;
     waterUniforms.uDeep.value.set(0x135a82);
     waterUniforms.uShallow.value.set(0x2d8ab3);
@@ -1354,7 +1360,7 @@ function tick(now){
   }
   if(!started){
     // slow cinematic orbit behind title
-    yaw+=dt*0.03; pitch=0.72; dist=3100; goalYaw=yaw; goalPitch=pitch; goalDist=dist;
+    yaw+=dt*0.03; pitch=0.56; dist=3300; goalYaw=yaw; goalPitch=pitch; goalDist=dist;
     target.set(0,Y(0,0,0),0);
     camera.position.set(target.x+dist*Math.cos(pitch)*Math.sin(yaw),
       target.y+dist*Math.sin(pitch),target.z+dist*Math.cos(pitch)*Math.cos(yaw));
