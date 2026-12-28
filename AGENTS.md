@@ -9,6 +9,17 @@ built layer by layer from open data + local knowledge. Owner: Om Das (Omdas11), 
 there and can verify what looks right/wrong. Live at https://haflong-3d.pages.dev
 (Cloudflare Pages, direct upload of `site/`).
 
+## Game-development skills
+
+For any game-development task, load the `router` skill first and follow the skill it points to.
+Skills source: github.com/gamedev-skills/awesome-gamedev-agent-skills (owner approved its use
+2026-12-28). Skills applied so far: threejs-scene-setup (pixel-ratio budget, adaptive
+resolution), threejs-materials-lighting (ACES tone mapping, sRGB textures), game-feel
+(landing dust/trauma shake, button pop, reduce-motion), game-ui-ux (safe areas, menu focus,
+Esc stack), camera-systems (orbit damping, look smoothing), input-systems (joystick radial
+deadzone + curve, jump buffer), performance-optimization (FPS meter, throttled HUD/labels),
+web-game-playtest (verify title -> orbit -> menu -> map -> FPV journey live).
+
 ## Architecture (keep it this simple)
 
 - `template.html` - the entire app: HTML/CSS/JS, Three.js r128 from cdnjs, no bundler,
