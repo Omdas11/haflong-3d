@@ -59,7 +59,7 @@
     transform:translateX(-105%);transition:transform .28s ease;overflow-y:auto;
     padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:20px 0 50px rgba(0,0,0,.4)}
   #menu.open{transform:none}
-  #menu h2{font-family:Georgia,serif;font-size:30px;margin:0}
+  #menu h2{font-family:Georgia,serif;font-size:30px;margin:0;padding-right:86px}
   #menu .tag{font-size:12px;opacity:.8;margin:4px 0 18px;line-height:1.5}
   #menu h3{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mint);margin:20px 0 8px}
   .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -229,7 +229,7 @@ app.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xa9cbe4);
 scene.fog=new THREE.Fog(0xbcd3e2,2600,9200);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.5,20000);
+const camera=new THREE.PerspectiveCamera(innerWidth<innerHeight?66:58,innerWidth/innerHeight,0.5,20000);
 const hemi=new THREE.HemisphereLight(0xe4f2ff,0x35543c,0.95); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe9c4,0.85);
 sun.position.set(-1600,2300,1000); scene.add(sun);
@@ -239,8 +239,8 @@ sun.position.set(-1600,2300,1000); scene.add(sun);
   const g=c.getContext('2d'), gr=g.createLinearGradient(0,0,0,256);
   gr.addColorStop(0,'#6fa8d8'); gr.addColorStop(0.55,'#a9cbe4'); gr.addColorStop(1,'#e8e4d2');
   g.fillStyle=gr; g.fillRect(0,0,4,256);
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(9000,24,14),
-    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.BackSide,fog:false}));
+  window.__skyMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.BackSide,fog:false});
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(9000,24,14),window.__skyMat);
   scene.add(dome);
 })();
 
@@ -440,8 +440,8 @@ function polygonMesh(pts,yFor,material){
   geo.computeVertexNormals();
   return new THREE.Mesh(geo,material);
 }
-const waterMat=new THREE.MeshPhongMaterial({color:0x1a6ea6,transparent:true,opacity:0.92,
-  shininess:160,specular:0xbfe6ff,side:THREE.DoubleSide});
+const waterMat=new THREE.MeshPhongMaterial({color:0x17648f,transparent:true,opacity:0.95,
+  shininess:90,specular:0x5f93b8,side:THREE.DoubleSide});
 DATA.water.forEach(w=>{const m=polygonMesh(w.p,()=>w.y-BASE+0.35,waterMat); if(m)scene.add(m);});
 (function rivers(){
   const byType={};
@@ -590,12 +590,12 @@ let started=false, mode='orbit', mapType='satellite';
 const target=new THREE.Vector3(0,Y(0,0,0),0);
 let yaw=0.6, pitch=0.85, dist=2600, goal=null;
 let goalYaw=yaw, goalPitch=pitch, goalDist=dist;
-const player={pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:Math.PI,pitch:-0.06,
-  tyaw:Math.PI,tpitch:-0.06,vy:0,fly:false,grounded:true,bob:0,landDip:0,
+const player={pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:Math.PI-0.25,pitch:-0.10,
+  tyaw:Math.PI-0.25,tpitch:-0.10,vy:0,fly:false,grounded:true,bob:0,landDip:0,
   jumpBuffer:0,coyote:0,trauma:0};
 let reduceMotion=false;
 (function spawn(){
-  const lat=25.1705,lon=93.0160;
+  const lat=25.1708,lon=93.0158; // market edge, looking south over town to the lake
   player.pos.set((lon-LON0)*MX,0,-(lat-LAT0)*MZ);
   player.pos.y=Y(player.pos.x,player.pos.z,1.7);
 })();
@@ -647,12 +647,14 @@ function setMapType(type){
     scene.fog.near=900; scene.fog.far=5200;
     hemi.intensity=0.34; sun.intensity=0.16; sun.color.set(0x9db8e8);
     lampGroup.visible=true; mistGroup.visible=false;
+    if(window.__skyMat)window.__skyMat.color.set(0x24344d);
     waterMat.color.set(0x0d3a5c);
   }else{
     scene.background.set(0xa9cbe4); scene.fog.color.set(0xbcd3e2);
     scene.fog.near=2600; scene.fog.far=9200;
     hemi.intensity=0.95; sun.intensity=0.85; sun.color.set(0xffe9c4);
     lampGroup.visible=false; mistGroup.visible=true;
+    if(window.__skyMat)window.__skyMat.color.set(0xffffff);
     waterMat.color.set(0x1a6ea6);
   }
 }
@@ -994,7 +996,9 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  camera.aspect=innerWidth/innerHeight;
+  if(mode!=='fpv')camera.fov=innerWidth<innerHeight?66:58;
+  camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
   if(mapOverlay.classList.contains('open'))drawBigMap();
 });
@@ -1055,7 +1059,8 @@ function stepFpv(dt){
   const shake=reduceMotion?0:player.trauma*player.trauma;
   const shakeY=Math.sin(performance.now()*0.045)*0.14*shake, shakeX=Math.cos(performance.now()*0.038)*0.10*shake;
   camera.position.set(player.pos.x+shakeX,player.pos.y+bobY-player.landDip+shakeY,player.pos.z);
-  const targetFov=sprint&&hSpeed>8?64:58;
+  const baseFov=innerWidth<innerHeight?72:58;
+  const targetFov=sprint&&hSpeed>8?baseFov+6:baseFov;
   if(Math.abs(camera.fov-targetFov)>0.1){
     camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*6);
     camera.updateProjectionMatrix();
