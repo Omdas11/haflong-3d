@@ -101,6 +101,52 @@
       return 'path';
     },
 
+    // A shared, triangulated polygon per tile. Side faces only exist on
+    // the exterior, never between the intersecting OSM ways.
+    paved: function(tile,visit,builderAt,hf) {
+      const vertices=tile.v.map(([x,z,h])=>[x,h-H3D.Y0,z]);
+      const f=tile.faces;
+      const colors=[C.main,C.minor,C.path];
+      for(let i=0;i<f.length;i+=4) {
+        const a=vertices[f[i]],b=vertices[f[i+1]],c=vertices[f[i+2]];
+        visit(a,b,c,false);
+        if(!builderAt) continue;
+        const builder=builderAt((a[0]+b[0]+c[0])/3,(a[2]+b[2]+c[2])/3);
+        const up=(b[2]-a[2])*(c[0]-a[0])>(b[0]-a[0])*(c[2]-a[2]);
+        builder.tri(a,up?b:c,up?c:b,colors[f[i+3]],1);
+      }
+      if(!builderAt) return;
+      const bottom=p=>[p[0],Math.min(p[1],hf.heightAt(p[0],p[2])-H3D.Y0)-1,p[2]];
+      for(let i=0;i<tile.rim.length;i+=2) {
+        const a=vertices[tile.rim[i]], b=vertices[tile.rim[i+1]];
+        builderAt((a[0]+b[0])/2,(a[2]+b[2])/2).quad(a,b,bottom(b),bottom(a),U.col(0x938568),1);
+      }
+    },
+
+    // Keep lane paint clear of the central shared area and small rotaries.
+    paint: function(road,counts,index,builderAt,lamps) {
+      const frames=this._frames(road.pts);
+      if(frames.length<2) return;
+      this._collectLamps(frames,road.width,lamps);
+      const junctions=frames.filter((f,i)=>counts.get(road.nodes[i])>1);
+      const isLoop=road.nodes[0] && road.nodes[0]===road.nodes[road.nodes.length-1];
+      if(isLoop || frames[frames.length-1].dist<24) return;
+      let strip=[];
+      const flush=()=>{
+        if(strip.length>=2) this._dashes(strip,builderAt);
+        strip=[];
+      };
+      for(const f of frames) {
+        const h=index.roadAt(f.x,f.z);
+        if(!Number.isFinite(h) || junctions.some(j=>Math.abs(j.dist-f.dist)<10)) {
+          flush(); continue;
+        }
+        f.h=h-.06;
+        strip.push(f);
+      }
+      flush();
+    },
+
     init: async function (scene, world, hf, index) {
       initColours();
       this._mat = new THREE.MeshLambertMaterial({
@@ -125,10 +171,22 @@
         await new Promise(requestAnimationFrame);
         start = performance.now();
       }
-      for (var n = 0; n < roads.length; n++) {
-        if (performance.now() - start > 6) await yieldFrame();
-        this.visitSurface(roads[n], index.addRoad);
-        this._buildRoad(roads[n], hf, builderAt, lampPts);
+      const counts=new Map();
+      for(const road of roads) for(const id of road.nodes)
+        if(id!=null) counts.set(id,(counts.get(id)||0)+1);
+      for(const tile of world.pavement) {
+        if(performance.now()-start>6) await yieldFrame();
+        this.paved(tile,index.addRoad,builderAt,hf);
+      }
+      delete world.pavement;
+      for(const road of roads) {
+        if(performance.now()-start>6) await yieldFrame();
+        if(road.bridge) {
+          this.visitSurface(road,index.addRoad);
+          this._buildRoad(road,hf,builderAt,lampPts);
+        } else if(this.classOf(road.type)==='main') {
+          this.paint(road,counts,index,builderAt,lampPts);
+        }
       }
       this.meshes = [];
       for (var key in builders) {
@@ -201,19 +259,6 @@
       return { left: left, right: right };
     },
 
-    _disc: function (f, radius, yOff, colour, builderAt) {
-      var b = builderAt(f.x, f.z);
-      var cy = f.h - H3D.Y0 + yOff, seg = 10;
-      for (var i = 0; i < seg; i++) {
-        var a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
-        b.tri([f.x, cy, f.z],
-              [f.x + Math.cos(a0) * radius, cy, f.z + Math.sin(a0) * radius],
-              [f.x + Math.cos(a1) * radius, cy, f.z + Math.sin(a1) * radius],
-              colour, 1);
-      }
-    },
-
-    // Use the renderer's exact mitered edges, corner discs and quad diagonal.
     visitSurface: function (road, visit) {
       var sink = {
         tri: function (a,b,c) { visit(a,b,c,road.bridge); },
@@ -228,62 +273,10 @@
       var cls = this.classOf(road.type);
       var width = this._width(road, cls);
       var frames = this._frames(pts);
-      var bridge = !!road.bridge;
-
-      var outside;
-      if (cls === 'main' || cls === 'minor') {
-        outside = this._ribbon(frames, { width: width + (cls === 'main' ? 1.7 : 1.2),
-          yOff: 0.03, colour: cls === 'main' ? C.mainCase : C.minorCase }, builderAt);
-      }
-      var surface = bridge ? C.deck
-        : /^(dirt|ground|unpaved|gravel|earth)$/.test(road.surface) ? C.path
-        : cls === 'main' ? C.main
-        : cls === 'minor' ? C.minor
-        : road.type === 'steps' ? C.steps
-        : (road.type === 'rail' || road.type === 'old_rail_trail') ? C.rail
-        : C.path;
-      var pavement = this._ribbon(frames, { width: width, yOff: 0.06,
-        colour: surface, shadeVary: cls !== 'path' }, builderAt);
-
-      // Cover wedge gaps where two ways end at a shared node.
-      [0, frames.length - 1].forEach(function (i) {
-        if (road.nodes && road.nodes[i] != null)
-          this._disc(frames[i], width / 2, 0.06, surface, builderAt);
-      }, this);
-      // Overlap discs at sharp joints so corners have no wedge gaps.
-      for (var i = 1; i < frames.length - 1; i++) {
-        var d1x = pts[i][0] - pts[i - 1][0], d1z = pts[i][1] - pts[i - 1][1];
-        var d2x = pts[i + 1][0] - pts[i][0], d2z = pts[i + 1][1] - pts[i][1];
-        var l1 = Math.hypot(d1x, d1z) || 1, l2 = Math.hypot(d2x, d2z) || 1;
-        var cosA = (d1x * d2x + d1z * d2z) / (l1 * l2);
-        if (cosA < 0.90) { // turn sharper than ~26 degrees
-          this._disc(frames[i], width / 2, 0.045, surface, builderAt);
-        }
-      }
-
-      // Close the cut edge down to the hillside without widening the road.
-      if (hf && !bridge) {
-        var rim = outside || pavement;
-        for (const edge of [rim.left,rim.right]) {
-          for (let j=1;j<edge.length;j++) {
-            const a=edge[j-1], b=edge[j];
-            const bottom=p=>[p[0],Math.min(p[1],hf.heightAt(p[0],p[2])-H3D.Y0)-1,p[2]];
-            builderAt((a[0]+b[0])/2,(a[2]+b[2])/2).quad(a,b,bottom(b),bottom(a),C.minorCase,.85);
-          }
-        }
-      }
-      if (!hf) return; // paint and railings are not walking surfaces
-      if (cls === 'main' && !bridge) {
-        // Edge lines + centre dashes (geometry, merged - no texture needed).
-        var eo = width / 2 - 0.3;
-        this._ribbon(frames, { width: 0.14, yOff: 0.085, offset: eo,
-          colour: C.edge }, builderAt);
-        this._ribbon(frames, { width: 0.14, yOff: 0.085, offset: -eo,
-          colour: C.edge }, builderAt);
-        this._dashes(frames, builderAt);
-      }
-      if (bridge) this._buildBridge(road, frames, width, hf, builderAt);
-      if (cls === 'main') this._collectLamps(frames, width, lampPts);
+      this._ribbon(frames,{width:width,yOff:.06,colour:C.deck},builderAt);
+      if(!hf) return;
+      this._buildBridge(road,frames,width,hf,builderAt);
+      if(cls==='main') this._collectLamps(frames,width,lampPts);
     },
 
     _dashes: function (frames, builderAt) {

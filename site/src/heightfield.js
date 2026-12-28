@@ -93,7 +93,7 @@
   };
 
   function fetchWithProgress(url, onFrac) {
-    const assetVersion = '?v=df440195b6a11944';
+    const assetVersion = '?v=d05f06c8bcb5bc74';
     return fetch(url + assetVersion).then(function (res) {
       if (!res.ok) throw new Error('Could not load ' + url + ' (HTTP ' + res.status + ')');
       var total = parseInt(res.headers.get('Content-Length') || '0', 10);
@@ -143,9 +143,12 @@
       var g = world.meta.grid;
       var file = g.heightFile || 'data/height.bin.gz';
       onProgress(22, 'Loading terrain heights...');
-      return fetchWithProgress(file, function (f) {
-        onProgress(22 + f * 26, 'Loading terrain heights...');
+      const paving=fetchWithProgress('data/pavement.gz').then(gunzip).then(bytes=>{
+        world.pavement=JSON.parse(new TextDecoder().decode(bytes));
       });
+      return Promise.all([paving,fetchWithProgress(file, function (f) {
+        onProgress(22 + f * 26, 'Loading terrain heights...');
+      })]).then(results=>results[1]);
     }).then(function (gzBuf) {
       onProgress(50, 'Unpacking terrain...');
       return gunzip(gzBuf);

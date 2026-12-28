@@ -22,8 +22,9 @@ module.exports = function(world,hf) {
     assert(Math.hypot(player.pos.x-b[0],player.pos.z-b[1])<.001,'walk '+id);
     walks++;
   }
+  for(const tile of world.pavement) H3D.Roads.paved(tile,idx.addRoad);
   for(const r of world.roads) {
-    H3D.Roads.visitSurface(r,idx.addRoad);
+    if(r.bridge) H3D.Roads.visitSurface(r,idx.addRoad);
     r.nodes.forEach((id,i)=>{
       if(id==null) return;
       if(!nodes.has(id)) nodes.set(id,[]);

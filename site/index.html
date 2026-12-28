@@ -136,10 +136,29 @@
   #vignette{position:fixed;inset:0;z-index:5;pointer-events:none;display:none;
     background:radial-gradient(ellipse at center,transparent 58%,rgba(4,20,15,.42) 100%)}
   body.fpv #vignette{display:block}
+  #dpad{display:none;position:fixed;z-index:25;left:14px;bottom:calc(42px + env(safe-area-inset-bottom));
+    gap:4px;grid-template-columns:repeat(3,49px);touch-action:none;user-select:none}
+  body.fpv.arrows #joy{display:none!important}
+  body.fpv.arrows #dpad{display:grid}
+  #dpad button{height:49px;background:#0b2e24cf;color:var(--cream);border-radius:14px;
+    font-size:18px;border:1px solid #ffffff99;touch-action:none}
+  #dpad [data-dir=up]{grid-column:2}
+  #dpad [data-dir=left]{grid-column:1}
+  #dpad .held{background:var(--amber);color:var(--pine)}
+  #worldLabels{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+  .worldName{position:absolute;top:0;left:0;border:1px solid #ffffff5c;border-radius:7px;
+    padding:4px 8px;background:#092d26ed;color:#fff;white-space:nowrap;line-height:17px;
+    font-size:13px;font-weight:650;box-shadow:0 1px 4px #0004}
+  .worldName:after{content:"";position:absolute;top:100%;left:50%;margin-left:-4px;
+    border:4px solid transparent;border-top-color:#092d26}
+  .worldName.building{background:#19374af5;border-color:#f4cd81}
+  .worldName.building:after{border-top-color:#19374a}
+  #mapOverlay{background:#091f19}
+  @media(max-width:430px){#attrib{font-size:9px}body.fpv #placeToast{max-width:47vw}}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"></div><div id="worldLabels"></div>
 <div id="vignette"></div>
 <div id="loading"><h1>Haflong</h1><div id="loadBar"><div id="loadFill"></div></div>
   <p id="loadMsg">Loading map data...</p><p id="loadErr"></p></div>
@@ -178,6 +197,11 @@
   <button class="pillBtn" id="menuClose">Close</button>
   <h2>Haflong</h2>
   <p class="tag">Lifesize virtual town. Real roads, hills, lakes and rivers.</p>
+  <h3>Movement controls</h3>
+  <div class="seg" id="controlStyle">
+    <button data-pad="stick">Joystick</button>
+    <button data-pad="arrows">D-pad</button>
+  </div>
   <h3>Go to</h3>
   <div class="placeGrid" id="placeGrid"></div>
   <h3>Map type</h3>
@@ -201,12 +225,13 @@
     <button id="btnFull">Fullscreen</button>
   </div>
   <h3>Controls</h3>
-  <p class="help"><b>Walk FPV:</b> left stick moves, drag screen to look, JUMP hops,
+  <p class="help"><b>Walk FPV:</b> joystick or D-pad moves, drag screen to look, JUMP hops,
     RUN sprints, FLY floats like Minecraft creative. Desktop: WASD, click for mouse look,
     1 FPV, 2 Hiker, 3 Drive. W/S forward and reverse, A/D steer. Space jump, Shift sprint or boost, F fly, M map, Esc menu.<br>
     <b>Orbit:</b> drag to rotate, pinch/scroll to zoom, right-drag or WASD to pan,
     tap the minimap for the full map.</p>
   <p class="credits" id="menuCredits"></p>
+  <a class="credits" style="color:inherit" href="CDLA.txt" target="_blank" rel="noopener">Microsoft footprint data licence</a>
 </aside>
 
 <div id="mapOverlay">
@@ -219,11 +244,17 @@
     <button class="pillBtn on" id="spawn" disabled>Spawn here</button>
   </div>
   <div id="mapHint" role="status"></div>
-  <small style="text-align:center;font-size:10px;margin-top:4px">© OpenStreetMap contributors · Copernicus WorldDEM-30</small>
+  <small style="text-align:center;font-size:10px;margin-top:4px">© OpenStreetMap · Microsoft · Copernicus WorldDEM-30</small>
 </div>
 
 <div id="cross">+</div>
 <div id="joy"><div id="joyKnob"></div></div>
+<div id="dpad" aria-label="Direction pad">
+  <button data-dir="up" aria-label="Forward">▲</button>
+  <button data-dir="left" aria-label="Left">◀︎</button>
+  <button data-dir="down" aria-label="Back">▼</button>
+  <button data-dir="right" aria-label="Right">▶︎</button>
+</div>
 <div id="fpvBtns">
   <button id="btnJump">JUMP</button>
   <button id="btnDown">DOWN</button>
@@ -231,17 +262,18 @@
   <button id="btnFly">FLY</button>
 </div>
 
-<script src="lib/three.min.js?v=df440195b6a11944"></script>
-<script src="src/heightfield.js?v=df440195b6a11944"></script>
-<script src="src/quality.js?v=df440195b6a11944"></script>
-<script src="src/land.js?v=df440195b6a11944"></script>
-<script src="src/terrain.js?v=df440195b6a11944"></script>
-<script src="src/roads.js?v=df440195b6a11944"></script>
-<script src="src/water.js?v=df440195b6a11944"></script>
-<script src="src/player.js?v=df440195b6a11944"></script>
-<script src="src/travel.js?v=df440195b6a11944"></script>
-<script src="src/input.js?v=df440195b6a11944"></script>
-<script src="src/ui.js?v=df440195b6a11944"></script>
-<script src="src/main.js?v=df440195b6a11944"></script>
+<script src="lib/three.min.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/heightfield.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/quality.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/land.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/terrain.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/roads.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/water.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/buildings.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/player.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/travel.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/input.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/ui.js?v=d05f06c8bcb5bc74"></script>
+<script src="src/main.js?v=d05f06c8bcb5bc74"></script>
 </body>
 </html>

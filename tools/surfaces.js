@@ -3,7 +3,7 @@
 // polygon vertices covers edges and interiors as well as the original knots.
 'use strict';
 const fs = require('node:fs'), zlib = require('node:zlib');
-for (const name of ['heightfield','roads','water','player']) require('../src/'+name+'.js');
+for (const name of ['heightfield','roads','water','buildings','player']) require('../src/'+name+'.js');
 const dir = __dirname+'/../site/data/';
 const world = JSON.parse(fs.readFileSync(dir+'world.json'));
 const g = world.meta.grid, file = dir+'height.bin.gz', bake = process.argv.includes('--bake');
@@ -54,7 +54,9 @@ function check(a,b,c) {
     }
   }
 }
-for(const r of world.roads) H3D.Roads.visitSurface(r,check);
+world.pavement=JSON.parse(zlib.gunzipSync(fs.readFileSync(dir+'pavement.gz')));
+for(const tile of world.pavement) H3D.Roads.paved(tile,check);
+for(const r of world.roads) if(r.bridge) H3D.Roads.visitSurface(r,check);
 console.log(bake ? "Before terrain correction" : "Final", {roadOverlapVertices:count,failed,worst});
 if(!bake && failed) process.exitCode=1;
 wet=true; failed=count=0; worst=Infinity;

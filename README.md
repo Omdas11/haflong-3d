@@ -5,11 +5,14 @@ browser. Real road layout, real hills, real lakes - built from open map data, 1 
 
 **Live:** https://haflong-3d.pages.dev
 
-Phase plan: `docs/phase-plan.md` (owner-approved 2026-12-28). Phase 1 (terrain, roads and
-water correct; no buildings, no trees) is the current build. Phase 2 is game feel/HUD,
-Phase 3 low-poly buildings, Phase 4 mod packs.
+The [original phase plan](docs/phase-plan.md) has been extended by owner requests
+for travel controls and buildings. Local walking and hardware checks remain open.
 
-## Play this Phase 1 build
+## Play
+
+Choose **Menu → Movement controls → Joystick or D-pad**. Your browser remembers
+the setting. **Menu → Go to** includes named buildings. Blue labels identify
+destinations associated with footprints, including places inside a shared building.
 
 Choose **Open Map**, zoom with pinch, scroll or +/−, drag to pan and tap a spot.
 Check the gold ring and press **Spawn here** to start walking. The minimap reopens
@@ -34,15 +37,15 @@ vehicle centre. The models, procedural land texture and moving clouds are
 artistic additions. Clouds do not represent current weather. Reduce Motion
 stops cloud drift. No satellite layer or Bhuvan download is required.
 
-## What is in it now (Phase 1)
+## Current map
 
 - 331 road/path pieces (108.09 km) from OpenStreetMap, including 20 bridges built as decks
   above the ground (rails, piers). Road height profiles are smoothed along their length at
   build time; junctions sharing an OSM node get one shared height (339 junction nodes).
 - Terrain: Copernicus GLO-30 DEM baked to a 4 m heightfield (1136x1384), DSM spikes
   filtered, roads cut/filled into the terrain with 9 m shoulder blends. An automated check
-  (`tools/check_world.py`) clips the actual pavement, casing and deck triangles against
-  the terrain. The rebuilt map passed 3,168,271 overlap vertex checks with zero
+  (`tools/check_world.py`) clips the actual pavement and deck triangles against
+  the terrain. The rebuilt map passed 2,167,921 overlap vertex checks with zero
   below terrain. Paint, rails, piers and vertical retaining faces are excluded.
 - 10 lakes/ponds + 7 river/stream pieces; lake beds and river channels carved, deep water
   blocks the player on foot.
@@ -54,21 +57,46 @@ stops cloud drift. No satellite layer or Bhuvan download is required.
   vector minimap + zoomable spawn map (whole map fits, no crop), landmark labels,
   nearest-place toast, quality Auto/High/Smooth/Eco (30 fps), generated wind sound off
   by default.
-- Removed in Phase 1 (will return in later phases or not at all): trees, grass, mist,
-  satellite imagery. There are no buildings yet - that is Phase 3.
+- Ground roads share one merged paved surface in `site/data/pavement.gz`.
+  The map draws road casings first, then continuous fills. Lakes have a
+  graduated shallow shelf and an estimated deeper bed. No bathymetric survey.
+- 241 exterior models with collision and simplified distant geometry.
+
+## Building data and limitations
+
+OpenStreetMap contributors (ODbL) supplied 65 outlines, including courtyards.
+[Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints)
+supplied 176 additional machine-detected outlines under [CDLA Permissive 2.0](CDLA.txt).
+To refresh, obtain India tiles 132022122 and 132022120 from Microsoft's dataset
+links CSV (snapshot batch 2026-02-03) and run
+`python3 tools/extract_ms.py india.gz north.gz` before rebuilding. The bake
+rejects Microsoft polygons near or touching OSM buildings and those intersecting
+mapped water or ground pavement. Coverage is incomplete and detections can be wrong.
+
+Five names come from building tags. Fifteen are the sole named OSM point inside
+an outline and identify that location only. See `nameSource` in world.json.
+Heights, facade details, entrances and colours are estimates. Public Wikimedia
+Commons photos guided the palette and lake appearance. No photographs are bundled.
+
+- [New Haflong Railway Station, Assam](https://commons.wikimedia.org/wiki/File:New_Haflong_Railway_Station,_Assam.jpg)
+- [Haflong Lake](https://commons.wikimedia.org/wiki/File:Haflong_Lake.jpg)
+- [Haflong - panoramio](https://commons.wikimedia.org/wiki/File:Haflong_-_panoramio.jpg)
+- [Synod view point, Haflong](https://commons.wikimedia.org/wiki/File:Synod_view_point,_Haflong.jpg)
+- [A scenic view of Haflong](https://commons.wikimedia.org/wiki/File:A_scenic_view_of_Haflong.jpg)
+- [A view captured from Circuit house of haflong town](https://commons.wikimedia.org/wiki/File:A_view_captured_from_Circuit_house_of_haflong_town.jpg)
 
 Bounding box: lat 25.140-25.190, lon 92.995-93.040 (town + New Haflong station).
 Centre: 25.1645049, 93.0175990.
 
 ## Run / build
 
-Python 3 with NumPy and Node.js 18+ are needed to bake and test. The checked-in
+Python 3 with NumPy, SciPy, Shapely 2.1.2 and Node.js 18+ are needed to bake and test. The checked-in
 snapshots are sufficient. Skip the first two commands unless refreshing data.
 
 ```bash
-python3 tools/fetch_osm.py    # Overpass -> data/osm-highways.json, osm-water.json, osm-pois.json
+python3 tools/fetch_osm.py    # Overpass -> data/osm-highways.json, osm-water.json, osm-pois.json, osm-buildings.json
 python3 tools/fetch_dem.py    # Copernicus GLO-30 tiles -> data/glo30.json (needs rasterio)
-python3 build.py              # bake -> site/data/world.json + height.bin.gz, assemble site/
+python3 build.py              # bake -> site/data/world.json + height.bin.gz + pavement.gz, assemble site/
 python3 tools/check_world.py  # automated road-vs-terrain check, exit 1 on failure
 python3 -m http.server -d site 8000
 ```
@@ -90,8 +118,8 @@ owner's go-ahead; commit and push every deploy in the same session.
 - `site/data/world.json` - roads/water/rivers/places with OSM IDs and baked heights.
   `site/data/height.bin.gz` - Int16 decimetre heightfield, row-delta encoded,
   followed by one byte per grid point marking full-detail cells. The checker verifies
-  the same two triangles in all three detail levels for 99,495 protected cells.
-- Schema version 1 lives in meta.schemaVersion. Road and river nodes align with pts,
+  the same two triangles in all three detail levels for 92,602 protected cells.
+- Schema version 2 lives in meta.schemaVersion. Road and river nodes align with pts,
   with null for synthetic points. Lake nodes align with poly. OSM way IDs can repeat
   on pieces clipped at the map edge. Surface overrides are retained in the output.
 - The Overpass refresh found 324 highway ways and zero water relations. A future

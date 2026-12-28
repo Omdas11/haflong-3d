@@ -28,7 +28,7 @@
     _buildAttribution: function () {
       var lines = (this._world.meta && this._world.meta.attribution) || [];
       var text = lines.join('. ') + '.';
-      document.getElementById('attrib').textContent = '© OpenStreetMap contributors · Copernicus WorldDEM-30';
+      document.getElementById('attrib').textContent = '© OpenStreetMap contributors · Microsoft · Copernicus WorldDEM-30';
       document.getElementById('titleFoot').textContent =
         'Real roads, hills and water. 1 unit = 1 metre. ' + text;
       document.getElementById('menuCredits').textContent = text +
@@ -43,12 +43,26 @@
       var hf = this._hf;
       var cx = (hf.minX + hf.maxX) / 2, cz = (hf.minZ + hf.maxZ) / 2;
       var self = this;
-      function addBtn(label, x, z, dist, pitch) {
+      function addBtn(label, x, z, dist, pitch, building) {
         var b = document.createElement('button');
         b.className = 'placeBtn';
         b.textContent = label;
         b.addEventListener('click', function () {
           document.getElementById('menu').classList.remove('open');
+          if (building && H3D.App.mode==='fpv' && !H3D.Player.fly) {
+            // Face the destination from a dry approach outside its walls.
+            const player=H3D.Player, index=player._index;
+            for (let r=25;r<=85;r+=15) for(let i=0;i<12;i++) {
+              const angle=i*Math.PI/6, dx=Math.sin(angle), dz=Math.cos(angle);
+              const a=x+dx*r, c=z+dz*r;
+              if(a<hf.minX+10 || a>hf.maxX-10 || c<hf.minZ+10 || c>hf.maxZ-10 ||
+                 index.buildingAt(a,c) || index.waterAt(a,c)>hf.heightAt(a,c)) continue;
+              H3D.App.goTo(a,c);
+              player.yaw=player.tyaw=angle;
+              player.pitch=player.tpitch=Math.atan2(hf.heightAt(x,z)-hf.heightAt(a,c)+2,r);
+              return;
+            }
+          }
           H3D.App.goTo(x, z, dist, pitch);
         });
         grid.appendChild(b);
@@ -56,103 +70,67 @@
       addBtn('Town overview', cx, cz, 1750, 0.72);
       addBtn('Top-down map', cx, cz, 2400, 1.50);
       var big = (this._world.places || []).filter(function (p) { return p.big; });
-      big.slice(0, 12).forEach(function (p) {
-        addBtn(p.name, p.x, p.z, 650, 0.68);
+      big.forEach(function (p) {
+        addBtn(p.name, p.x, p.z, p.building?130:650, 0.68, p.building);
       });
+      this._world.places.filter(p=>p.building&&!p.big).forEach(p=>addBtn(p.name,p.x,p.z,110,.61,p.building));
       this._bigPlaces = big;
     },
 
-    /* ---------- landmark labels ---------- */
-    _makeLabelSprite: function (place) {
-      var big = !!place.big;
-      var c = document.createElement('canvas');
-      c.width = big ? 512 : 384; c.height = big ? 96 : 64;
-      var g = c.getContext('2d');
-      g.fillStyle = big ? 'rgba(9,42,32,0.88)' : 'rgba(16,44,58,0.80)';
-      if (g.roundRect) {
-        g.beginPath();
-        g.roundRect(4, 8, c.width - 8, c.height - 16, (c.height - 16) / 2);
-        g.fill();
-      } else g.fillRect(4, 8, c.width - 8, c.height - 16);
-      g.fillStyle = '#f6efdd';
-      g.font = '700 ' + (big ? 34 : 27) + 'px system-ui,sans-serif';
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(place.name, c.width / 2, c.height / 2 + 1, c.width - 24);
-      var tex = new THREE.CanvasTexture(c);
-      tex.encoding = THREE.sRGBEncoding;
-      tex.anisotropy = 4;
-      var sp = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: tex, depthTest: true, transparent: true
-      }));
-      var ground = this._hf.heightAt(place.x, place.z);
-      sp.position.set(place.x, ground - H3D.Y0 + (big ? 46 : 24), place.z);
-      sp.renderOrder = 10;
-      sp.userData = { big: big, baseW: big ? 175 : 88, x: place.x, z: place.z };
-      return sp;
-    },
+    // Project world anchors, then lay text out in device-independent pixels.
+    // Browser text stays crisp even when the WebGL buffer runs at low resolution.
     _buildLabels: function () {
-      this._labelGroup = new THREE.Group();
-      this._scene.add(this._labelGroup);
-      var places = this._world.places || [];
-      var big = places.filter(function (p) { return p.big; });
-      var small = places.filter(function (p) { return !p.big; }).slice(0, 80);
-      this._labels = [];
-      var self = this;
-      big.concat(small).forEach(function (p) {
-        var sp = self._makeLabelSprite(p);
-        self._labelGroup.add(sp);
-        self._labels.push(sp);
+      const byId=new Map(this._world.buildings.map(b=>[b.id,b]));
+      const layer=document.getElementById('worldLabels');
+      this._labels=this._world.places.map(p=>{
+        const b=byId.get(p.building);
+        const el=document.createElement('div');
+        el.className='worldName'+(b?' building':'');
+        el.textContent=p.name;
+        layer.appendChild(el);
+        const y=b ? b.roof+3 : this._hf.heightAt(p.x,p.z)-H3D.Y0+(p.big?22:11);
+        return {el,anchor:new THREE.Vector3(p.x,y,p.z),big:p.big,building:b};
       });
-      // Pins under big landmarks: one instanced mesh, orbit only.
-      if (big.length) {
-        var dummy = new THREE.Object3D();
-        this._pins = new THREE.InstancedMesh(
-          new THREE.CylinderGeometry(1.1, 1.1, 46, 6),
-          new THREE.MeshBasicMaterial({ color: 0xe9a13b }), big.length);
-        big.forEach(function (p, i) {
-          var ground = self._hf.heightAt(p.x, p.z);
-          dummy.position.set(p.x, ground - H3D.Y0 + 23, p.z);
-          dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
-          dummy.updateMatrix();
-          self._pins.setMatrixAt(i, dummy.matrix);
-        });
-        this._pins.instanceMatrix.needsUpdate = true;
-        this._pins.frustumCulled = false;
-        this._scene.add(this._pins);
-      }
+      for(const entry of this._labels) entry.width=entry.el.offsetWidth;
+      for(const entry of this._labels) entry.el.hidden=true;
     },
-    /* Distance fade/scale. FPV: big labels only, within 1200m.
-       Small labels: nearest ones only, to bound draw calls. */
-    updateLabels: function (camera, mode, orbitDist) {
-      var show = this.labelsOn;
-      this._labelGroup.visible = show;
-      if (this._pins) {
-        this._pins.visible = show && mode !== 'fpv' && orbitDist < 3200;
+    updateLabels: function (camera,mode) {
+      const w=innerWidth,h=innerHeight,fpv=mode==='fpv', boxes=[];
+      camera.updateMatrixWorld();
+      const candidates=[];
+      const point=new THREE.Vector3();
+      for(const item of this._labels) {
+        item.visible=false;
+        if(!this.labelsOn || !H3D.App.started) continue;
+        const d=item.anchor.distanceTo(camera.position);
+        if(d>(fpv?(item.big?1450:item.building?850:340):(item.big?4500:1700))) continue;
+        point.copy(item.anchor).project(camera);
+        if(Math.abs(point.z)>1) continue;
+        const x=Math.round((point.x+1)*w/2-item.width/2), y=Math.round((1-point.y)*h/2-31);
+        if(x<5 || x+item.width>w-5 || y<(fpv?55:86) || y>h-60) continue;
+        if(fpv && ((x<200 && y<110) || (x+item.width>w-112 && y<155) || (y>h-255 && (x<170 || x+item.width>w-95)))) continue;
+        if(!fpv && y>h-155 && (x+item.width>w-125 || x<180)) continue;
+        if(fpv) {
+          // Suppress distant signs visible through a nearby facade.
+          let blocked=false;
+          for(let step=2;step<Math.min(d,100);step+=2) {
+            point.lerpVectors(camera.position,item.anchor,step/d);
+            const hit=H3D.Player._index.buildingAt(point.x,point.z);
+            if(hit && hit!==item.building && point.y<hit.roof) {blocked=true;break;}
+          }
+          if(blocked) continue;
+        }
+        candidates.push({item,x,y,priority:d*(item.big?.42:item.building?.68:1)});
       }
-      if (!show) return;
-      var smallShown = 0;
-      // Sort small labels by distance cheaply every call is wasteful;
-      // caller throttles this to every few frames.
-      var entries = this._labels.map(function (sp) {
-        return { sp: sp, d: camera.position.distanceTo(sp.position) };
-      });
-      entries.sort(function (a, b) { return a.d - b.d; });
-      for (var i = 0; i < entries.length; i++) {
-        var sp = entries[i].sp, d = entries[i].d, big = sp.userData.big;
-        var visible;
-        if (mode === 'fpv') visible = big && d < 1200;
-        else if (big) visible = d < 4200;
-        else visible = d < 1700 && orbitDist < 1900 && smallShown < 24;
-        if (!big && visible) smallShown++;
-        sp.visible = visible;
-        if (!visible) continue;
-        var w = mode === 'fpv'
-          ? U.clamp(d * 0.055, 7, 46)
-          : U.clamp(d * (big ? 0.10 : 0.065), big ? 22 : 12, sp.userData.baseW);
-        sp.scale.set(w, w * (big ? 33 / 175 : 15 / 88), 1);
-        var fadeFar = mode === 'fpv' ? 1200 : (big ? 3600 : 1700);
-        sp.material.opacity = U.clamp(1.5 - d / fadeFar, 0, 1);
+      candidates.sort((a,b)=>a.priority-b.priority);
+      for(const {item,x,y} of candidates) {
+        if(boxes.length>=(w<600?6:15)) break;
+        if(boxes.some(r=>Math.abs(y-r.y)<33 && x<r.right+6 && x+item.width>r.x-6)) continue;
+        boxes.push({x,y,right:x+item.width});
+        item.visible=true;
+        item.el.style.transform='translate('+x+'px,'+y+'px)';
       }
+      for(const item of this._labels) item.el.hidden=!item.visible;
     },
 
     /* ---------- vector map pre-render (minimap + full map share it) ---- */
@@ -182,6 +160,15 @@
       }
       function px(x) { return (x - hf.minX) * sx; }
       function pz(z) { return (z - hf.minZ) * sz; }
+      this._baseMap=document.createElement('canvas');
+      this._baseMap.width=W; this._baseMap.height=H;
+      this._baseMap.getContext('2d').drawImage(c,0,0);
+      this._mapRoads={path:[],minor:[],main:[]};
+      for(const road of world.roads) {
+        const path=new Path2D();
+        for(const p of road.pts) path.lineTo(p[0],p[1]);
+        this._mapRoads[H3D.Roads.classOf(road.type)].push({path,width:road.width});
+      }
       // Water polygons + rivers.
       g.fillStyle = '#2d7fa8';
       (world.water || []).forEach(function (w) {
@@ -257,6 +244,7 @@
 
     /* ---------- full map overlay: fit whole map, letterboxed ---------- */
     openMap: function () {
+      H3D.Input.clearAll();
       if (document.pointerLockElement) document.exitPointerLock();
       this.zoom=1; this.offset=[0,0]; this.pick=null;
       this._pointers.clear();
@@ -291,28 +279,54 @@
       this._mapFit = { scale: scale, ox: ox, oy: oy, dpr: dpr };
       g.fillStyle = '#0e3527'; g.fillRect(0, 0, w, h);
       if (this._mapCanvas) {
-        g.drawImage(this._mapCanvas, ox, oy, worldW * scale, worldH * scale);
+        g.drawImage(this._baseMap, ox, oy, worldW * scale, worldH * scale);
       }
-      if(this.zoom>1) {
-        // Keep narrow paths and bridge decks crisp when picking a spawn.
-        g.save();
-        g.translate(ox-hf.minX*scale,oy-hf.minZ*scale);
-        g.scale(scale,scale);
-        g.lineCap=g.lineJoin='round';
-        for(const road of this._world.roads) {
-          g.strokeStyle=road.bridge ? '#fff' : H3D.Roads.classOf(road.type)==='main' ? '#efac47' : '#f6efdd';
-          g.lineWidth=Math.max(road.width,1.2*dpr/scale);
-          g.beginPath();
-          for(const p of road.pts) g.lineTo(p[0],p[1]);
-          g.stroke();
+      // Draw features once at screen resolution. All casings precede all
+      // fills so an incoming street cannot cap or outline a crossing.
+      g.save();
+      g.translate(ox-hf.minX*scale,oy-hf.minZ*scale);
+      g.scale(scale,scale);
+      const pixel=dpr/scale;
+      g.lineJoin=g.lineCap='round';
+      g.fillStyle='#347f98';
+      for(const lake of this._world.water) {
+        g.beginPath();
+        for(const p of lake.poly) g.lineTo(...p);
+        g.fill();
+      }
+      g.strokeStyle='#4598b0';
+      for(const river of this._world.rivers) {
+        g.lineWidth=Math.max(1.25*pixel,river.width);
+        g.beginPath();
+        for(const p of river.pts) g.lineTo(p[0],p[1]);
+        g.stroke();
+      }
+      if(this.zoom>=2) for(const b of this._world.buildings) {
+        g.beginPath();
+        for(const ring of b.rings) {
+          g.moveTo(...ring[0]);
+          for(const p of ring) g.lineTo(...p);
+          g.closePath();
         }
-        g.restore();
+        g.fillStyle=b.name?'#f6d699':'#ded5bc'; g.fill('evenodd');
+        g.lineWidth=pixel*.7; g.strokeStyle='#4a5143';g.stroke();
       }
+      for(const casing of [true,false]) for(const cls of ['path','minor','main']) {
+        if(cls==='path' && this.zoom<2) continue;
+        g.strokeStyle=casing?'#524b38':cls==='main'?'#f1b453':cls==='path'?'#dfceab':'#fff8e8';
+        for(const r of this._mapRoads[cls]) {
+          const width=Math.max(r.width,(cls==='main'?2:cls==='minor'?1.3:.85)*pixel);
+          g.lineWidth=width+(casing?1.2*pixel:0);
+          g.stroke(r.path);
+        }
+      }
+      g.restore();
       // Landmark labels with collision skip.
       g.font = '700 ' + (12 * dpr) + 'px system-ui';
       g.textAlign = 'left'; g.textBaseline = 'middle';
       var drawn = [];
-      (this._bigPlaces || []).forEach(function (p) {
+      const labels=this._world.places.filter(p=>p.big || (p.building && this.zoom>=3));
+      labels.forEach(function (p) {
         var mx = ox + (p.x - hf.minX) * scale;
         var my = oy + (p.z - hf.minZ) * scale;
         if(mx<0 || mx>w || my<0 || my>h) return;

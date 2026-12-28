@@ -1,7 +1,5 @@
 'use strict';
-/* Haflong 3D Phase 1 - app boot, scene, orbit camera, map types, main loop.
-   Terrain / roads / water correct; no trees, grass, mist, motes, dust,
-   satellite or buildings in this phase. */
+/* Haflong 3D app boot, scene, orbit camera, map types and main loop. */
 (function (root) {
   var H3D = root.H3D = root.H3D || {};
   var U = H3D.util;
@@ -54,6 +52,7 @@
         H3D.Player.init(self._camera, self._hf, self._world);
         await H3D.Roads.init(self._scene, self._world, self._hf, H3D.Player._index);
         H3D.Water.init(self._scene, self._world, self._hf);
+        await H3D.Buildings.init(self._scene,self._world,self._hf);
         self._placeSpawn();
         H3D.Travel.init(self._scene);
         progress(78, 'Raising the hills...');
@@ -449,6 +448,7 @@
       this._dome.position.copy(this._camera.position);
       if (!H3D.UI.reduceMotion) this._sky.uTime.value = sec;
       H3D.Water.update(sec);
+      H3D.Buildings.update(this._camera);
 
       if (this.started) {
         H3D.UI.updateToast(focus.x, focus.z, this.mode);

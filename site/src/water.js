@@ -58,9 +58,24 @@
         const bottom=p=>[p[0],Math.min(p[1],hf.heightAt(p[0],p[2])-H3D.Y0)-2,p[2]];
         banks.quad(a,b,bottom(b),bottom(a),soil,1);
       }
+      // Lake shores taper down to the bed. No vertical wall at the waterline.
       for(const w of world.water) {
-        const rim=w.poly.map(([x,z])=>[x,w.level-H3D.Y0,z]);
-        rim.forEach((p,i)=>bank(p,rim[(i+1)%rim.length]));
+        const rim=w.poly;
+        let area=0;
+        rim.forEach(([x,z],i)=>{
+          const q=rim[(i+1)%rim.length]; area+=x*q[1]-z*q[0];
+        });
+        const outer=rim.map(([x,z],i)=>{
+          const a=rim[(i+rim.length-1)%rim.length],b=rim[(i+1)%rim.length];
+          const dx=b[0]-a[0],dz=b[1]-a[1],k=2.5*Math.sign(area)/(Math.hypot(dx,dz)||1);
+          const px=x+k*dz,pz=z-k*dx;
+          return [px,hf.heightAt(px,pz)-H3D.Y0-.04,pz];
+        });
+        const edge=rim.map(([x,z])=>[x,w.level-H3D.Y0-.016,z]);
+        edge.forEach((p,i)=>{
+          const j=(i+1)%edge.length;
+          banks.quad(p,edge[j],outer[j],outer[i],soil,1);
+        });
       }
       for(const r of world.rivers) {
         let a,b;
@@ -73,7 +88,7 @@
       if(sides) scene.add(sides);
       this._tex = rippleTexture();
       this._lakeMat = new THREE.MeshPhongMaterial({
-        color: U.col(0x1d6d96), specular: U.col(0xbfe0f2), shininess: 90,
+        vertexColors:true, color: U.col(0x1d6d96), specular: U.col(0xbfe0f2), shininess: 90,
         transparent: true, opacity: 0.88, side: THREE.DoubleSide,
         bumpMap: this._tex, bumpScale: 0.6
       });
@@ -84,20 +99,33 @@
       });
 
       // Lakes: tris = flat [x1,z1,x2,z2,...] triples at level.
-      var pos = [], uv = [], nrm = [];
-      (world.water || []).forEach(function (w) {
-        var tris = w.tris || [];
-        var y = w.level - H3D.Y0;
-        for (var i = 0; i + 5 < tris.length; i += 6) {
-          for (var k = 0; k < 3; k++) {
-            var x = tris[i + k * 2], z = tris[i + k * 2 + 1];
-            pos.push(x, y, z); nrm.push(0, 1, 0); uv.push(x / 26, z / 26);
+      var pos = [], uv = [], nrm = [], colors=[];
+      function patch(a,b,c,level) {
+        const v=[a,b,c];
+        for(let i=0;i<3;i++) {
+          const p=v[i],q=v[(i+1)%3];
+          if(Math.hypot(p[0]-q[0],p[1]-q[1])>8) {
+            const m=[(p[0]+q[0])/2,(p[1]+q[1])/2],r=v[(i+2)%3];
+            // Split the longest edge only, including long thin shoreline faces.
+            if(Math.hypot(p[0]-q[0],p[1]-q[1])<Math.max(
+              Math.hypot(p[0]-r[0],p[1]-r[1]),Math.hypot(q[0]-r[0],q[1]-r[1]))) continue;
+            patch(p,m,r,level);patch(m,q,r,level);return;
           }
         }
-      });
+        for(const [x,z] of v) {
+          const shallow=1-U.smoothstep(.12,2.2,level-hf.heightAt(x,z));
+          pos.push(x,level-H3D.Y0,z); nrm.push(0,1,0); uv.push(x/26,z/26);
+          colors.push(.55+3.1*shallow,.65+1.18*shallow,.64+.47*shallow);
+        }
+      }
+      for(const w of world.water) {
+        for(let i=0;i<w.tris.length;i+=6)
+          patch(w.tris.slice(i,i+2),w.tris.slice(i+2,i+4),w.tris.slice(i+4,i+6),w.level);
+      }
       if (pos.length) {
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
         geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
         geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         geo.computeBoundingSphere();

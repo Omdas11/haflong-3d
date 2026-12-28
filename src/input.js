@@ -16,7 +16,16 @@
       var self = this;
       var App = function () { return H3D.App; };
 
+      const fingers=new Map();
+      const pad=document.getElementById('dpad');
+      function direction() {
+        const down=new Set(fingers.values());
+        pad.querySelectorAll('button').forEach(b=>b.classList.toggle('held',down.has(b.dataset.dir)));
+        self.padX=Number(down.has('right'))-Number(down.has('left'));
+        self.padY=Number(down.has('up'))-Number(down.has('down'));
+      }
       function clearAll() {
+        fingers.clear(); direction();
         self.keys = {};
         self.joy.x = 0; self.joy.y = 0;
         self.jumpHeld = false; self.downHeld = false;
@@ -25,6 +34,32 @@
         if (H3D.Quality) H3D.Quality.forceRender = true;
       }
       this.clearAll = clearAll;
+      function setControl(mode) {
+        clearAll();
+        document.body.classList.toggle('arrows',mode==='arrows');
+        document.querySelectorAll('[data-pad]').forEach(b=>{
+          b.classList.toggle('on',b.dataset.pad===mode);
+          b.setAttribute('aria-pressed',b.dataset.pad===mode);
+        });
+        try { localStorage.setItem('haflong.controls',mode); } catch {}
+      }
+      let saved;
+      try { saved=localStorage.getItem('haflong.controls'); } catch {}
+      setControl(saved==='arrows'?'arrows':'stick');
+      document.querySelectorAll('[data-pad]').forEach(b=>b.onclick=()=>setControl(b.dataset.pad));
+      pad.onpointerdown=e=>{
+        if(!e.target.dataset.dir) return;
+        e.preventDefault(); pad.setPointerCapture(e.pointerId);
+        fingers.set(e.pointerId,e.target.dataset.dir); direction();
+      };
+      pad.onpointermove=e=>{
+        if(!fingers.has(e.pointerId)) return;
+        const button=document.elementFromPoint(e.clientX,e.clientY);
+        fingers.set(e.pointerId,button?.dataset.dir); direction();
+      };
+      pad.onpointercancel=pad.onlostpointercapture=pad.onpointerup=e=>{
+        fingers.delete(e.pointerId); direction();
+      };
       window.addEventListener('blur', clearAll);
       document.addEventListener('visibilitychange', function () {
         if (document.hidden) clearAll();
@@ -191,7 +226,7 @@
       if (k['s'] || k['arrowdown']) fwd -= 1;
       if (k['a'] || k['arrowleft']) strafe -= 1;
       if (k['d'] || k['arrowright']) strafe += 1;
-      fwd += -this.joy.y; strafe += this.joy.x;
+      fwd += this.padY-this.joy.y; strafe += this.padX+this.joy.x;
       return {
         fwd: fwd, strafe: strafe,
         sprint: !!(k['shift']),

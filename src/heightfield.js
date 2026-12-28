@@ -143,9 +143,12 @@
       var g = world.meta.grid;
       var file = g.heightFile || 'data/height.bin.gz';
       onProgress(22, 'Loading terrain heights...');
-      return fetchWithProgress(file, function (f) {
-        onProgress(22 + f * 26, 'Loading terrain heights...');
+      const paving=fetchWithProgress('data/pavement.gz').then(gunzip).then(bytes=>{
+        world.pavement=JSON.parse(new TextDecoder().decode(bytes));
       });
+      return Promise.all([paving,fetchWithProgress(file, function (f) {
+        onProgress(22 + f * 26, 'Loading terrain heights...');
+      })]).then(results=>results[1]);
     }).then(function (gzBuf) {
       onProgress(50, 'Unpacking terrain...');
       return gunzip(gzBuf);

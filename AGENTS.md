@@ -10,7 +10,8 @@ in the browser, built phase by phase from open data + local knowledge. Owner: Om
 portrait, ThinkPad X270). Live at https://haflong-3d.pages.dev (Cloudflare Pages, direct
 upload of `site/`). Full spec: `docs/phase-plan.md` (owner-approved 2026-12-28).
 
-Phases: 1 terrain/roads/water correct (awaiting Om’s walking tests, no buildings/trees/satellite),
+Owner requested controls and buildings ahead of local walking sign-off. Preserve OSM priority and Microsoft CDLA.txt.
+Original phases: 1 terrain/roads/water correct,
 2 game controls + performance HUD + gamified UI, 3 low-poly buildings, 4 mod packs
 (data-only, never JavaScript). Do ONE phase per session; at the end report what changed,
 what you measured and what you could not verify, then stop for Om to test.
@@ -26,7 +27,7 @@ its use 2026-12-28; read as text, do not run its scripts).
 - `index.html` + `src/*.js` - plain-script modules, global `H3D` namespace, no bundler.
   Three.js r128 from `lib/three.min.js` (served from repo, MIT). Keep r128 unless you can
   show a need to change.
-- `build.py` - build-time bake (NumPy and Node.js 18+): Copernicus GLO-30 -> 4 m heightfield, road profile
+- `build.py` - build-time bake (NumPy, SciPy, Shapely 2.1.2 and Node.js 18+): Copernicus GLO-30 -> 4 m heightfield, road profile
   smoothing + shared junction heights, terrain cut/fill (9 m shoulders + corridor cap),
   lake-bed/river carve + water cap, bridge decks. Writes `site/data/world.json` +
   `site/data/height.bin.gz` (Int16 decimetres, row-delta, followed by a uint8 detail mask) and assembles `site/`.
@@ -53,7 +54,7 @@ its use 2026-12-28; read as text, do not run its scripts).
 - Must run well on a Moto G40 Fusion (portrait) and ThinkPad X270 (Low target: stable
   30 FPS, <100 draw calls - Phase 2 presets). Never claim an FPS you did not measure on
   that device. FPS meter uses real frame intervals, not clamped dt.
-- Be honest about exactness: OSM shapes are real; road widths, lake levels and (later)
+- Be honest about exactness: OSM shapes are real; road widths, lake levels and
   building heights/colours are estimates unless sourced. Say so in README/commits.
 - Deploy only with Om's go-ahead. Commit and push every deploy in the same session.
   Other AIs also commit here: fetch/pull --rebase before pushing, preserve their work.

@@ -46,7 +46,7 @@
     createIndex: function (world,hf) {
       const roads=surfaceGrid(), water=surfaceGrid();
       H3D.Water.visitSurface(world,water.add);
-      return {hf,addRoad:roads.add,roadAt:roads.at,waterAt:water.at};
+      return {hf,buildingAt:H3D.Buildings.createIndex(world.buildings||[]),addRoad:roads.add,roadAt:roads.at,waterAt:water.at};
     },
     groundAt: function (index,x,z,feet) {
       return Math.max(index.hf.heightAt(x,z),index.roadAt(x,z,feet));
@@ -62,13 +62,13 @@
       const h=index.hf;
       x=U.clamp(x,h.minX,h.maxX);
       z=U.clamp(z,h.minZ,h.maxZ);
-      if(index.waterAt(x,z)<=this.groundAt(index,x,z,Infinity)) return {x,z};
+      if(!index.buildingAt(x,z) && index.waterAt(x,z)<=this.groundAt(index,x,z,Infinity)) return {x,z};
       // Search outwards at roughly 2 m spacing, allowing bridge decks.
       for(let r=2;r<=400;r+=2) {
         for(let a=0;a<2*Math.PI;a+=2/r) {
           const px=x+r*Math.cos(a), pz=z+r*Math.sin(a);
           if(px<h.minX || px>h.maxX || pz<h.minZ || pz>h.maxZ) continue;
-          if(index.waterAt(px,pz)<=this.groundAt(index,px,pz,Infinity))
+          if(!index.buildingAt(px,pz) && index.waterAt(px,pz)<=this.groundAt(index,px,pz,Infinity))
             return {x:px,z:pz};
         }
       }
@@ -111,7 +111,7 @@
     setFly: function (f) {
       if (f && this.driving) return;
       if (f && H3D.Travel && H3D.Travel.mode!=='fpv') H3D.Travel.set('fpv');
-      if (this.fly && !f && Physics.deepWaterAt(this._index,this.pos.x,this.pos.z,Infinity))
+      if (this.fly && !f && (this._index.buildingAt(this.pos.x,this.pos.z) || Physics.deepWaterAt(this._index,this.pos.x,this.pos.z,Infinity)))
         this.teleport(this.pos.x,this.pos.z,0);
       this.fly = f; this.vy = 0;
       var btn = typeof document !== 'undefined' &&
@@ -179,6 +179,7 @@
       var self = this;
       function blocked(nx, nz) {
         if (self.fly) return false;
+        if (index.buildingAt(nx,nz) && !index.buildingAt(oldX,oldZ)) return true;
         // Deep water blocks entry (but never traps you inside it).
         if (!wasDeep && Physics.deepWaterAt(index, nx, nz, feet)) return true;
         // Steep step/cliff or bridge side: cannot walk straight up it.

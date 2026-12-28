@@ -16,6 +16,7 @@ import collections, gzip, json, math, os, shutil, struct, sys
 import numpy as np
 import subprocess
 import hashlib
+from tools.town import bake
 from pathlib import Path
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -320,7 +321,7 @@ for e in json.load(open(f'{ROOT}/data/osm-water.json'))['elements']:
         poly = [proj(g['lat'], g['lon']) for g in geom]
         if poly[0] == poly[-1]: poly = poly[:-1]
         shore = sorted(base_at(x, z) for x, z in poly)
-        level = shore[max(0, int(len(shore) * 0.20))] + 0.2
+        level = float(o.get('waterLevel', np.percentile(shore, 8) - .45))
         water.append({'id': e['id'], 'name': o.get('name', t.get('name', '')),
                       'nodes': e['nodes'][:-1], 'level': round(float(level), 2), 'poly': poly,
                       'shore_min': round(shore[0], 1), 'shore_p50': round(shore[len(shore)//2], 1)})
@@ -385,32 +386,6 @@ for rv in rivers:
         segs.append((a[0], a[1], rv['h'][i]-0.6, b[0], b[1], rv['h'][i+1]-0.6,
                      rv['width']/2, 8.0))
 stamp_segments(acc_w, acc_t, acc_max, segs)
-for w_ in water:  # lake bed: stamp polygon boundary inward via segment stamps
-    poly = w_['poly']; bed = w_['level'] - 1.6
-    # fill interior: stamp a grid of interior points as zero-length segments
-    px = [p[0] for p in poly]; pz = [p[1] for p in poly]
-    i0 = max(0, int((min(px)-X0)//DX)); i1 = min(NX-1, int((max(px)-X0)//DX)+1)
-    j0 = max(0, int((min(pz)-Z0)//DX)); j1 = min(NZ-1, int((max(pz)-Z0)//DX)+1)
-    gx = xs[i0:i1+1][None, :] * np.ones((j1-j0+1, 1))
-    gz = zs[j0:j1+1][:, None] * np.ones((1, i1-i0+1))
-    inside = np.zeros(gx.shape, bool)
-    for k in range(len(poly)):
-        x1, z1 = poly[k]; x2, z2 = poly[(k+1) % len(poly)]
-        cond = ((z1 > gz) != (z2 > gz))
-        xint = np.where(cond, (x2-x1) * (gz-z1) / (z2-z1 if z2 != z1 else 1e-9) + x1, 0)
-        inside ^= cond & (gx < xint)
-    # distance to boundary for shore blend
-    dmin = np.full(gx.shape, 1e9)
-    for k in range(len(poly)):
-        ax, az = poly[k]; bx, bz = poly[(k+1) % len(poly)]
-        dx, dz = bx-ax, bz-az; L2 = dx*dx + dz*dz
-        tt = 0 if L2 == 0 else np.clip(((gx-ax)*dx + (gz-az)*dz) / L2, 0, 1)
-        dmin = np.minimum(dmin, np.hypot(gx-(ax+tt*dx), gz-(az+tt*dz)))
-    wgt = np.where(inside, np.clip(dmin / 10.0, 0, 1), 0)
-    wgt = wgt*wgt*(3-2*wgt)
-    acc_w[j0:j1+1, i0:i1+1] += wgt*wgt
-    acc_t[j0:j1+1, i0:i1+1] += wgt*wgt*bed
-    acc_max[j0:j1+1, i0:i1+1] = np.maximum(acc_max[j0:j1+1, i0:i1+1], wgt)
 H = apply_stamps(H, acc_w, acc_t, acc_max)
 
 # Protect bridge approaches from the fitted water surface. Propagate minimum
@@ -440,6 +415,13 @@ for ri, road in enumerate(roads):
         prev = key
 keys = list(levels)
 coords = np.array([locations[k] for k in keys])
+# Keep shore roads above the lake before propagating approach grades.
+import shapely as sh
+road_points = sh.points(coords)
+for body in water:
+    distance = sh.distance(sh.Polygon(body['poly']), road_points)
+    for j in np.flatnonzero(distance < 14):
+        levels[keys[j]] = max(levels[keys[j]], body['level'] + .9)
 for rv in rivers:
     for i,(x,z,_) in enumerate(rv['pts']):
         nearby = np.flatnonzero((coords[:,0]-x)**2+(coords[:,1]-z)**2 < (rv['width']/2+5)**2)
@@ -486,13 +468,14 @@ for ax, az, ha, bx, bz, hb, hw, blend in segs:
     cap = ha + (hb-ha)*tt + np.maximum(0, d-(hw+3.5)) * 0.35
     sub = H[j0:j1+1, i0:i1+1]
     H[j0:j1+1, i0:i1+1] = np.minimum(sub, cap)
-# water cap: bed inside a lake polygon must sit below its surface
-# (shore blend in the last 3 m so banks meet the waterline)
+# Lower the basin, including the outside bank. A nearly level shallow
+# shelf over one grid diagonal keeps interpolated shore cells near water.
+# Preserve the road cut at the edge of the blend.
 for w_ in water:
     poly = w_['poly']
     px = [p[0] for p in poly]; pz = [p[1] for p in poly]
-    i0 = max(0, int((min(px)-X0)//DX)); i1 = min(NX-1, int((max(px)-X0)//DX)+1)
-    j0 = max(0, int((min(pz)-Z0)//DX)); j1 = min(NZ-1, int((max(pz)-Z0)//DX)+1)
+    i0 = max(0, int((min(px)-24-X0)//DX)); i1 = min(NX-1, int((max(px)+24-X0)//DX)+1)
+    j0 = max(0, int((min(pz)-24-Z0)//DX)); j1 = min(NZ-1, int((max(pz)+24-Z0)//DX)+1)
     gx = xs[i0:i1+1][None, :] * np.ones((j1-j0+1, 1))
     gz = zs[j0:j1+1][:, None] * np.ones((1, i1-i0+1))
     inside = np.zeros(gx.shape, bool)
@@ -507,9 +490,13 @@ for w_ in water:
         dx, dz = bx-ax, bz-az; L2 = dx*dx + dz*dz
         tt = 0 if L2 == 0 else np.clip(((gx-ax)*dx + (gz-az)*dz) / L2, 0, 1)
         dmin = np.minimum(dmin, np.hypot(gx-(ax+tt*dx), gz-(az+tt*dz)))
-    cap = w_['level'] - 0.15 + np.clip(3.0 - dmin, 0, 3) * 0.4
     sub = H[j0:j1+1, i0:i1+1]
-    H[j0:j1+1, i0:i1+1] = np.where(inside, np.minimum(sub, cap), sub)
+    level = w_['level']
+    bed = level - .15 - np.minimum(4.2, .055*dmin + .009*dmin**2)
+    bank = level - .15 + .081*dmin + .045*np.maximum(0,dmin-4)**1.45
+    fade = np.clip((dmin-6)/16,0,1)
+    fade = fade*fade*(3-2*fade)
+    sub[:] = np.where(inside,bed,bank+(sub-bank)*fade)
 print(f'baked terrain {H.min():.1f}..{H.max():.1f} m')
 
 # ------------------------------------------------------------------ places
@@ -577,14 +564,14 @@ print(f'Intermediate height.bin.gz {os.path.getsize(f"{ROOT}/site/data/height.bi
 
 world = {
     'meta': {
-        'schemaVersion': 1,
+        'schemaVersion': 2,
         'originLat': LAT0, 'originLon': LON0, 'bbox': [S, W, N, E],
         'grid': {'x0': X0, 'z0': Z0, 'dx': DX, 'nx': NX, 'nz': NZ,
                  'heightFile': 'data/height.bin.gz',
                  'heightBase': height_base, 'heightScale': 0.1,
                  'encoding': 'row-delta-i16', 'detailMask': 'u8-per-grid-point'},
         'attribution': [
-            'Roads, water, places: (c) OpenStreetMap contributors, ODbL',
+            '© OpenStreetMap contributors (ODbL). Additional building footprints © Microsoft (CDLA Permissive 2.0)',
             glo['attribution'],
             glo['liability_notice'],
         ],
@@ -608,6 +595,7 @@ world = {
                         for i, p in enumerate(rv['pts'])]} for rv in rivers],
     'places': places,
 }
+bake(world,proj,overrides)
 with open(f'{ROOT}/site/data/world.json', 'w') as f:
     json.dump(world, f, separators=(',', ':'))
 print(f"world.json {os.path.getsize(f'{ROOT}/site/data/world.json')} bytes")
@@ -628,7 +616,7 @@ print(f'drivable grade after bake: {100*g12/tot:.1f}% of length >12%, {100*g30/t
 # Use the same triangle generator as the game for final clearance.
 subprocess.run(['node', f'{ROOT}/tools/surfaces.js', '--bake'], check=True)
 # assemble site/
-for name in ('index.html',):
+for name in ('index.html','CDLA.txt'):
     src = f'{ROOT}/{name}'
     if os.path.exists(src): shutil.copy(src, f'{ROOT}/site/{name}')
     else: print(f'WARNING: {name} missing, site not assembled')

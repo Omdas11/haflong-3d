@@ -65,6 +65,10 @@ TIMEOUT_S = 180
 HEADER = f"[out:json][timeout:{TIMEOUT_S}][bbox:{BBOX}];\n"
 
 QUERIES = {
+    "osm-buildings.json": HEADER + """
+(way["building"]["building"!="no"];relation["building"]["building"!="no"];);
+out geom;
+""",
     "osm-highways.json": HEADER + """
 way["highway"];
 out geom;
