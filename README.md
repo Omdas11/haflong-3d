@@ -115,3 +115,18 @@ Read `AGENTS.md` and `docs/phase-plan.md` first. Do one phase per session, repor
 numbers and what you could not verify, and stop for the owner to test. He lives in Haflong,
 does not write code, and tests by playing on a Moto G40 Fusion (portrait) and a ThinkPad
 X270. Never claim a frame rate you did not measure on that device.
+
+## Bhuvan elevation cross-check
+
+The [NRSC Bhuvan Open EO Data Archive](https://bhuvan.nrsc.gov.in/data/download/index.php)
+[requires sign-in](https://bhuvan.nrsc.gov.in/data/download/faq.php) for CartoDEM.
+Select Cartosat-1 DEM for 25.140–25.190 N, 92.995–93.040 E, including both
+sides of 93 E. Keep the GeoTIFFs and accompanying terms outside the repository.
+
+With GDAL and NumPy installed, run
+`python3 tools/compare_bhuvan.py /path/to/tiles/*.tif`.
+This reports coverage and CartoDEM minus Copernicus differences in metres at
+the original GLO-30 sample positions before filtering or cutting roads. Check
+the products' vertical references before interpreting offsets. A difference
+alone cannot establish which elevation is correct. Review the licence before
+distributing derived data. The current game still uses Copernicus elevations.
