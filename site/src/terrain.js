@@ -17,7 +17,7 @@
   // Palettes in sRGB hex, converted to linear once (see util.col).
   function pal(hexes) { return hexes.map(function (h) { return U.col(h); }); }
   var PAL = {
-    terrain: pal([0x2f5d33, 0x47783d, 0x6b9448, 0x9aa860, 0xb3a878]), // low->high
+    terrain: pal([0x2f5d33, 0x47783d, 0x51813f, 0x658a47, 0x988655]), // low->high
     streets: pal([0xb9c9a4, 0xc2cfa9, 0xc9d3ae, 0xd2d6b4, 0xd9d9bc]),
     rock: U.col(0x7d7264), rockStreets: U.col(0xb0aa9c),
     cliff: U.col(0x5f564b)
@@ -91,7 +91,7 @@
         return c.wantStep !== 0 && c.wantStep !== c.step;
       });
       this.queue.forEach(function (c) { c.queued = false; });
-      this.queue = jobs.concat(kept);
+      this.queue = jobs.concat(kept).sort((a,b)=>a.distFocus-b.distFocus);
       this.queue.forEach(function (c) { c.queued = true; });
       this._lastFocusX = focusX; this._lastFocusZ = focusZ;
     },
@@ -121,7 +121,7 @@
       var done0 = this.builtCount;
       function slice() {
         return new Promise(function (resolve) {
-          self.processQueue(24);
+          self.processQueue(7);
           var nearLeft = self.queue.some(function (c) {
             return c.distFocus <= LOD_MID && c.wantStep !== c.step;
           });
@@ -163,7 +163,7 @@
       var hf = this._hf;
       var t = U.clamp((h - hf.minH) / Math.max(1, hf.maxH - hf.minH), 0, 1);
       // Honest hill colours: valley green -> dry high ground, rock on steep.
-      var vary = 0.92 + U.noise2(x, z) * 0.16;
+      var vary = 0.74 + U.noise2(x, z) * 0.36 + U.noise2(x*6,z*6) * 0.16;
       this._ramp(PAL.terrain, t, out);
       var rockAmt = U.smoothstep(0.55, 1.15, slope);
       out.lerp(PAL.rock, rockAmt * 0.85);
@@ -180,21 +180,63 @@
       return out;
     },
 
-    _indexList: function (i0, i1, step) {
-      var list = [];
-      for (var i = i0; i < i1; i += step) list.push(i);
-      list.push(i1);
-      return list;
+    // Retain 4 m cells touching a road or water at every distance. Split
+    // coarse tiles at finer neighbours' edge vertices to avoid T-junctions.
+    _layout: function (ch, step) {
+      const hf=this._hf, stride=ch.i1-ch.i0+1, height=ch.j1-ch.j0+1;
+      const ids=new Int32Array(stride*height).fill(-1);
+      const points=[], tiles=[], idx=[], perimeter=[];
+      function vertex(x,z) {
+        const k=z*stride+x;
+        if(ids[k]<0) { ids[k]=points.length; points.push([x+ch.i0,z+ch.j0]); }
+        return ids[k];
+      }
+      function tile(x,z,n) {
+        if(x>=stride-1 || z>=height-1) return;
+        let split=x+n>=stride || z+n>=height;
+        if(n>1 && !split && hf.detail) {
+          for(let j=0;j<n && !split;j++) {
+            const k=(ch.j0+z+j)*hf.nx+ch.i0+x;
+            for(let i=0;i<n;i++) if(hf.detail[k+i]) { split=true; break; }
+          }
+        }
+        if(split && n>1) {
+          const m=n/2;
+          tile(x,z,m); tile(x+m,z,m); tile(x,z+m,m); tile(x+m,z+m,m);
+          return;
+        }
+        const a=vertex(x,z), b=vertex(x+n,z), c=vertex(x,z+n), d=vertex(x+n,z+n);
+        if(n===1) idx.push(a,d,b,a,c,d);
+        else tiles.push([x,z,n]);
+      }
+      for(let z=0;z<height-1;z+=step)
+        for(let x=0;x<stride-1;x+=step) tile(x,z,step);
+      for(let x=0;x<stride-1;x++) perimeter.push(vertex(x,0));
+      for(let z=0;z<height-1;z++) perimeter.push(vertex(stride-1,z));
+      for(let x=stride-1;x>0;x--) perimeter.push(vertex(x,height-1));
+      for(let z=height-1;z>0;z--) perimeter.push(vertex(0,z));
+      for(const [x,z,n] of tiles) {
+        const ring=[];
+        function append(k) { if(ids[k]>=0) ring.push(ids[k]); }
+        const a=z*stride+x, d=a+n*(stride+1);
+        for(let j=0;j<n;j++) append(a+j*stride);
+        for(let i=0;i<n;i++) append(a+n*stride+i);
+        for(let j=0;j<n;j++) append(d-j*stride);
+        for(let i=0;i<n;i++) append(a+n-i);
+        if(ring.length===4) idx.push(ring[0],ring[1],ring[2],ring[0],ring[2],ring[3]);
+        else {
+          const centre=vertex(x+n/2,z+n/2);
+          ring.forEach((v,i)=>idx.push(centre,v,ring[(i+1)%ring.length]));
+        }
+      }
+      return {points,idx,perimeter};
     },
 
     _buildChunk: function (ch, step) {
       var hf = this._hf, dx = hf.dx;
-      var is = this._indexList(ch.i0, ch.i1, step);
-      var js = this._indexList(ch.j0, ch.j1, step);
-      var cols = is.length, rows = js.length;
-      var skirtDepth = 6 + step * 2; // step1:8m step4:14m step16:38m
-      var edgeCount = 2 * cols + 2 * rows;
-      var vertCount = cols * rows + edgeCount * 2;
+      const {points,idx,perimeter}=this._layout(ch,step);
+      const skirtDepth=6+step*2;
+      const vertCount=points.length+perimeter.length*2;
       var pos = new Float32Array(vertCount * 3);
       var nrm = new Float32Array(vertCount * 3);
       var colT = new Float32Array(vertCount * 3);
@@ -202,39 +244,22 @@
       var cT = new THREE.Color(), cS = new THREE.Color();
       var span = step * dx;
       var v = 0;
-      for (var r = 0; r < rows; r++) {
-        for (var c = 0; c < cols; c++) {
-          var i = is[c], j = js[r];
-          var x = hf.x0 + i * dx, z = hf.z0 + j * dx;
-          var h = hf.hGrid(i, j);
-          // Analytic normal from the heightfield (consistent across LODs).
-          var gx = (hf.hGrid(i + step, j) - hf.hGrid(i - step, j)) /
-                   ((Math.min(i + step, hf.nx - 1) - Math.max(i - step, 0)) * dx || span);
-          var gz = (hf.hGrid(i, j + step) - hf.hGrid(i, j - step)) /
-                   ((Math.min(j + step, hf.nz - 1) - Math.max(j - step, 0)) * dx || span);
-          var inv = 1 / Math.hypot(gx, 1, gz);
-          pos[v * 3] = x; pos[v * 3 + 1] = h - H3D.Y0; pos[v * 3 + 2] = z;
-          nrm[v * 3] = -gx * inv; nrm[v * 3 + 1] = inv; nrm[v * 3 + 2] = -gz * inv;
-          this._colourAt(x, z, h, Math.hypot(gx, gz), cT, cS);
-          colT[v * 3] = cT.r; colT[v * 3 + 1] = cT.g; colT[v * 3 + 2] = cT.b;
-          colS[v * 3] = cS.r; colS[v * 3 + 1] = cS.g; colS[v * 3 + 2] = cS.b;
-          v++;
-        }
+      for (const [i,j] of points) {
+        var x = hf.x0 + i * dx, z = hf.z0 + j * dx;
+        var h = hf.hGrid(i, j);
+        // Analytic normal from the heightfield (consistent across LODs).
+        var gx = (hf.hGrid(i + step, j) - hf.hGrid(i - step, j)) /
+                 ((Math.min(i + step, hf.nx - 1) - Math.max(i - step, 0)) * dx || span);
+        var gz = (hf.hGrid(i, j + step) - hf.hGrid(i, j - step)) /
+                 ((Math.min(j + step, hf.nz - 1) - Math.max(j - step, 0)) * dx || span);
+        var inv = 1 / Math.hypot(gx, 1, gz);
+        pos[v * 3] = x; pos[v * 3 + 1] = h - H3D.Y0; pos[v * 3 + 2] = z;
+        nrm[v * 3] = -gx * inv; nrm[v * 3 + 1] = inv; nrm[v * 3 + 2] = -gz * inv;
+        this._colourAt(x, z, h, Math.hypot(gx, gz), cT, cS);
+        colT[v * 3] = cT.r; colT[v * 3 + 1] = cT.g; colT[v * 3 + 2] = cT.b;
+        colS[v * 3] = cS.r; colS[v * 3 + 1] = cS.g; colS[v * 3 + 2] = cS.b;
+        v++;
       }
-      var idx = [];
-      for (var r2 = 0; r2 < rows - 1; r2++) {
-        for (var c2 = 0; c2 < cols - 1; c2++) {
-          var a = r2 * cols + c2, b = a + 1, cc = a + cols, d = cc + 1;
-          // Partition a-b-d / a-d-c, wound a-d-b / a-c-d to face up.
-          idx.push(a, d, b, a, cc, d);
-        }
-      }
-      // Skirts: duplicate each perimeter vertex, dropped straight down.
-      var perimeter = [];
-      for (var c3 = 0; c3 < cols; c3++) perimeter.push(c3);                    // north
-      for (var r3 = 1; r3 < rows; r3++) perimeter.push(r3 * cols + cols - 1); // east
-      for (var c4 = cols - 2; c4 >= 0; c4--) perimeter.push((rows - 1) * cols + c4); // south
-      for (var r4 = rows - 2; r4 >= 1; r4--) perimeter.push(r4 * cols);       // west
       var skirtStart = v;
       for (var p = 0; p < perimeter.length; p++) {
         var src = perimeter[p];

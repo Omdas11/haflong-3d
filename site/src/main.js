@@ -50,10 +50,10 @@
         self._setupScene();
         progress(70, 'Laying roads and water...');
         return new Promise(function (res) { setTimeout(res, 30); });
-      }).then(function () {
-        H3D.Roads.init(self._scene, self._world, self._hf);
-        H3D.Water.init(self._scene, self._world);
+      }).then(async function () {
         H3D.Player.init(self._camera, self._hf, self._world);
+        await H3D.Roads.init(self._scene, self._world, self._hf, H3D.Player._index);
+        H3D.Water.init(self._scene, self._world, self._hf);
         self._placeSpawn();
         progress(78, 'Raising the hills...');
         var focus = self.focusPoint();
@@ -85,7 +85,7 @@
       var renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = .8;
       renderer.setSize(window.innerWidth, window.innerHeight);
       document.getElementById('app').appendChild(renderer.domElement);
       this._renderer = renderer;
@@ -387,6 +387,7 @@
       var shouldRender = H3D.Quality.frame(now, this._lastRender);
       var o = this.orbit;
 
+      if (H3D.UI.mapOpen()) return;
       if (!this.started) {
         // Slow cinematic orbit behind the title screen.
         if (!H3D.UI.reduceMotion) o.yaw += dt * 0.03;

@@ -33,6 +33,10 @@
 
       window.addEventListener('keydown', function (e) {
         var k = e.key.toLowerCase();
+        if (H3D.UI.mapOpen()) {
+          if (!e.repeat && (k==='m' || k==='escape')) H3D.UI.closeMap();
+          return;
+        }
         self.keys[k] = true;
         if (e.key === ' ') {
           e.preventDefault();

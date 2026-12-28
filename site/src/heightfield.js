@@ -151,7 +151,7 @@
     }).then(function (raw) {
       var g = world.meta.grid;
       var need = g.nx * g.nz * 2;
-      if (raw.byteLength < need) {
+      if (raw.byteLength < need + (g.detailMask ? g.nx*g.nz : 0)) {
         throw new Error('Terrain data truncated: ' + raw.byteLength +
           ' bytes, expected ' + need);
       }
@@ -166,6 +166,7 @@
       }
       H3D.Y0 = g.heightBase;
       var hf = H3D.createHeightfield(g, data);
+      if (g.detailMask) hf.detail = new Uint8Array(raw, need, g.nx*g.nz);
       onProgress(58, 'Terrain ready (' + g.nx + 'x' + g.nz + ' grid)');
       return { world: world, hf: hf };
     });

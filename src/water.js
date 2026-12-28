@@ -25,7 +25,52 @@
   var W = H3D.Water = {
     lakeMesh: null, riverMesh: null, mapType: 'terrain', _tex: null,
 
-    init: function (scene, world) {
+    riverEdges: function (river, emit) {
+      var pts = river.pts, hw = U.clamp(river.width / 2, 0.7, 14), dist = 0;
+      pts.forEach(function (p,i) {
+        var a = pts[Math.max(0,i-1)], b = pts[Math.min(pts.length-1,i+1)];
+        var dx = b[0]-a[0], dz = b[1]-a[1], k = hw / (Math.hypot(dx,dz) || 1);
+        if (i) dist += Math.hypot(p[0]-a[0], p[1]-a[1]);
+        var y = p[2] - H3D.Y0;
+        emit([p[0]-dz*k,y,p[1]+dx*k], [p[0]+dz*k,y,p[1]-dx*k], i, dist);
+      });
+    },
+
+    visitSurface: function (world, visit) {
+      for (var w of world.water) {
+        var t = w.tris;
+        for (var i=0; i<t.length; i+=6)
+          visit(...[i,i+2,i+4].map(k => [t[k],w.level-H3D.Y0,t[k+1]]));
+      }
+      for (var river of world.rivers) {
+        var a, b;
+        this.riverEdges(river, function (l,r,i) {
+          if (i) { visit(a,b,r); visit(a,r,l); }
+          a=l; b=r;
+        });
+      }
+    },
+
+    init: function (scene, world, hf) {
+      // Close exposed sides at the shoreline, including steep cut banks.
+      const banks=new H3D.GeoBuilder(), soil=U.col(0x70644b);
+      function bank(a,b) {
+        const bottom=p=>[p[0],Math.min(p[1],hf.heightAt(p[0],p[2])-H3D.Y0)-2,p[2]];
+        banks.quad(a,b,bottom(b),bottom(a),soil,1);
+      }
+      for(const w of world.water) {
+        const rim=w.poly.map(([x,z])=>[x,w.level-H3D.Y0,z]);
+        rim.forEach((p,i)=>bank(p,rim[(i+1)%rim.length]));
+      }
+      for(const r of world.rivers) {
+        let a,b;
+        this.riverEdges(r,(left,right,i)=>{
+          if(i) { bank(a,left); bank(b,right); }
+          a=left; b=right;
+        });
+      }
+      const sides=banks.build(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+      if(sides) scene.add(sides);
       this._tex = rippleTexture();
       this._lakeMat = new THREE.MeshPhongMaterial({
         color: U.col(0x1d6d96), specular: U.col(0xbfe0f2), shininess: 90,
@@ -67,26 +112,17 @@
       (world.rivers || []).forEach(function (river) {
         var pts = river.pts || [];
         if (pts.length < 2) return;
-        var hw = U.clamp((river.width || 4) / 2, 0.7, 14);
-        var base = rPos.length / 3, dist = 0;
-        for (var i = 0; i < pts.length; i++) {
-          var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-          var dx = b[0] - a[0], dz = b[1] - a[1];
-          var len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
-          if (i > 0) dist += Math.hypot(pts[i][0] - pts[i - 1][0],
-                                        pts[i][1] - pts[i - 1][1]);
-          var nx = -dz * hw, nz = dx * hw;
-          var y = pts[i][2] - H3D.Y0 + 0.05;
-          rPos.push(pts[i][0] + nx, y, pts[i][1] + nz);
-          rPos.push(pts[i][0] - nx, y, pts[i][1] - nz);
+        var base = rPos.length / 3;
+        this.riverEdges(river, function (left, right, i, dist) {
+          rPos.push(...left, ...right);
           rNrm.push(0, 1, 0, 0, 1, 0);
           rUv.push(0, dist / 18, 1, dist / 18);
           if (i > 0) {
             var s = base + (i - 1) * 2;
             rIdx.push(s, s + 1, s + 3, s, s + 3, s + 2);
           }
-        }
-      });
+        });
+      }, this);
       if (rIdx.length) {
         var rGeo = new THREE.BufferGeometry();
         rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));

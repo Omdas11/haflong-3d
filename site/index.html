@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="icon" href="data:,">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Haflong 3D - Virtual Haflong</title>
@@ -25,8 +26,8 @@
   /* ---------- title screen ---------- */
   #title{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;justify-content:flex-end;
     padding:28px 22px calc(26px + env(safe-area-inset-bottom));
-    background:linear-gradient(180deg,rgba(6,26,20,.18) 0%,rgba(6,26,20,.05) 38%,rgba(6,26,20,.82) 82%)}
-  #title .kicker{letter-spacing:.34em;font-size:11px;font-weight:700;color:var(--mint);text-transform:uppercase}
+    overflow:auto;background:linear-gradient(100deg,rgba(6,26,20,.72),transparent 85%),linear-gradient(180deg,transparent,rgba(6,26,20,.8))}
+  #title .kicker{flex-shrink:0;letter-spacing:.34em;font-size:11px;font-weight:700;color:var(--mint);text-transform:uppercase}
   #title h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(52px,13vw,104px);line-height:.95;
     margin:6px 0 4px;font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.45)}
   #title .sub{font-size:clamp(13px,3.6vw,17px);opacity:.92;max-width:560px;line-height:1.5;margin:0 0 20px}
@@ -36,7 +37,15 @@
   .bigBtn small{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:2px}
   .bigBtn.alt{background:rgba(246,239,221,.94);color:var(--pine)}
   .bigBtn.ghost{background:rgba(11,46,36,.72);color:var(--cream);border:1px solid rgba(246,239,221,.4)}
+  #title>*{flex-shrink:0}
   #title .foot{margin-top:16px;font-size:11px;opacity:.8;line-height:1.5;max-width:640px}
+  @media(max-height:560px){
+    #title{justify-content:flex-start;padding:12px}
+    #title h1{font-size:36px}
+    #title .sub{display:none}
+    .titleBtns{flex-direction:row;max-width:100%;margin-top:10px}
+    .bigBtn{flex:1;padding:12px}
+  }
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;z-index:20;pointer-events:none;display:none}
   #hud>*{pointer-events:auto}
@@ -56,15 +65,15 @@
   #minimap{width:100%;height:100%}
   #coords{position:absolute;left:12px;bottom:calc(72px + env(safe-area-inset-bottom));font-size:11px;
     background:rgba(11,46,36,.7);padding:6px 10px;border-radius:999px}
-  #attrib{position:absolute;left:12px;bottom:calc(8px + env(safe-area-inset-bottom));font-size:9px;
+  #attrib{position:absolute;left:12px;bottom:calc(8px + env(safe-area-inset-bottom));font-size:10px;background:#08271ddd;border-radius:6px;padding:3px 6px;
     line-height:1.35;opacity:.85;max-width:min(62vw,520px);text-shadow:0 1px 3px rgba(0,0,0,.8);
     pointer-events:none}
   body.fpv #coords,body.fpv #modeBar{display:none}
   @media (max-width:760px){
     #placeToast{top:calc(58px + env(safe-area-inset-top));max-width:72vw}
     body.fpv #placeToast{top:calc(12px + env(safe-area-inset-top));max-width:52vw}
-    #attrib{max-width:56vw}
     #coords{bottom:calc(104px + env(safe-area-inset-bottom))}
+    #attrib{max-width:85vw}
   }
   /* ---------- menu panel ---------- */
   #menu{position:fixed;left:0;top:0;bottom:0;z-index:50;width:min(330px,88vw);
@@ -93,6 +102,11 @@
   #mapHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
   #mapHead h2{font-family:Georgia,serif;margin:0;font-size:24px}
   #bigMap{flex:1;width:100%;min-height:0;border-radius:16px;background:#1d4034;touch-action:none}
+  #mapTools{display:flex;gap:6px;align-items:center;margin-top:10px}
+  #mapTools button{min-width:44px;height:44px;padding:0 12px}
+  #zoomIn,#zoomOut{font-size:21px}
+  #spawn{margin-left:auto}
+  #spawn:disabled{opacity:.46;cursor:default}
   #mapHint{font-size:12px;opacity:.8;text-align:center;margin-top:8px}
   /* ---------- FPV controls ---------- */
   #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;color:#fff;
@@ -129,7 +143,7 @@
   <div class="titleBtns">
     <button class="bigBtn" id="btnWalk">Walk the Town<small>First-person &middot; fullscreen &middot; joystick + jump + fly</small></button>
     <button class="bigBtn alt" id="btnOrbit">Explore from Above<small>Orbit the whole town, lake and station</small></button>
-    <button class="bigBtn ghost" id="btnTitleMap">Open Map<small>Map of Haflong &middot; tap anywhere to go there</small></button>
+    <button class="bigBtn ghost" id="btnTitleMap">Open Map<small>Zoom in and choose a starting spot</small></button>
   </div>
   <p class="foot" id="titleFoot">Real roads, hills and water. 1 unit = 1 metre.</p>
 </div>
@@ -184,7 +198,14 @@
 <div id="mapOverlay">
   <div id="mapHead"><h2>Haflong Map</h2><button class="pillBtn" id="mapClose">Close</button></div>
   <canvas id="bigMap"></canvas>
-  <div id="mapHint">Tap anywhere on the map to go there</div>
+  <div id="mapTools">
+    <button class="pillBtn" id="zoomOut" aria-label="Zoom out">−</button>
+    <button class="pillBtn" id="zoomIn" aria-label="Zoom in">+</button>
+    <button class="pillBtn" id="fitMap" aria-label="Fit whole map">Fit</button>
+    <button class="pillBtn on" id="spawn" disabled>Spawn here</button>
+  </div>
+  <div id="mapHint" role="status"></div>
+  <small style="text-align:center;font-size:10px;margin-top:4px">© OpenStreetMap contributors · Copernicus WorldDEM-30</small>
 </div>
 
 <div id="cross">+</div>

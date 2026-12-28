@@ -8,103 +8,70 @@
   var H3D = root.H3D = root.H3D || {};
   var U = H3D.util;
 
-  var Physics = H3D.Physics = {
-    pointInPoly: function (x, z, poly) {
-      var inside = false;
-      for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        var xi = poly[i][0], zi = poly[i][1];
-        var xj = poly[j][0], zj = poly[j][1];
-        if ((zi > z) !== (zj > z) &&
-            x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
-      }
-      return inside;
-    },
-
-    /* Spatial indexes: bridge segments in a 16m grid hash, water polygons
-       with bboxes for cheap prefiltering. */
-    createIndex: function (world, hf) {
-      var cell = 16, bridgeGrid = {};
-      (world.roads || []).forEach(function (road) {
-        if (!road.bridge || !road.pts || road.pts.length < 2) return;
-        var hw = U.clamp((road.width || 6) / 2, 0.8, 8);
-        for (var i = 0; i < road.pts.length - 1; i++) {
-          var a = road.pts[i], b = road.pts[i + 1];
-          var seg = { ax: a[0], az: a[1], ah: a[2],
-                      bx: b[0], bz: b[1], bh: b[2], hw: hw };
-          var minCx = Math.floor((Math.min(a[0], b[0]) - hw) / cell);
-          var maxCx = Math.floor((Math.max(a[0], b[0]) + hw) / cell);
-          var minCz = Math.floor((Math.min(a[1], b[1]) - hw) / cell);
-          var maxCz = Math.floor((Math.max(a[1], b[1]) + hw) / cell);
-          for (var cx = minCx; cx <= maxCx; cx++) {
-            for (var cz = minCz; cz <= maxCz; cz++) {
-              var key = cx + ',' + cz;
-              (bridgeGrid[key] = bridgeGrid[key] || []).push(seg);
-            }
-          }
+  // Index the exact top faces emitted by the road and water builders.
+  function surfaceGrid() {
+    const cells = new Map();
+    function key(x,z) { return Math.floor(x/16)*65536 + Math.floor(z/16); }
+    function add(a,b,c,bridge) {
+      const u=b[0]-a[0], v=b[2]-a[2], s=c[0]-a[0], t=c[2]-a[2];
+      const det=u*t-v*s;
+      if (Math.abs(det)<1e-10) return;
+      const face={x:a[0], z:a[2], h:a[1]+H3D.Y0, dh:b[1]-a[1], eh:c[1]-a[1],
+                  u:u/det, v:v/det, s:s/det, t:t/det, bridge};
+      const x0=Math.floor(Math.min(a[0],b[0],c[0])/16)*16;
+      const z0=Math.floor(Math.min(a[2],b[2],c[2])/16)*16;
+      for(let x=x0;x<=Math.max(a[0],b[0],c[0]);x+=16)
+        for(let z=z0;z<=Math.max(a[2],b[2],c[2]);z+=16) {
+          const k=key(x,z);
+          if(!cells.has(k)) cells.set(k,[]);
+          cells.get(k).push(face);
         }
-      });
-      var waters = (world.water || []).map(function (w) {
-        var poly = w.poly || [];
-        var minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
-        poly.forEach(function (p) {
-          if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
-          if (p[1] < minZ) minZ = p[1]; if (p[1] > maxZ) maxZ = p[1];
-        });
-        return { level: w.level, poly: poly,
-                 minX: minX, minZ: minZ, maxX: maxX, maxZ: maxZ };
-      }).filter(function (w) { return w.poly.length >= 3; });
-      return { cell: cell, bridgeGrid: bridgeGrid, waters: waters, hf: hf };
-    },
-
-    /* Highest bridge deck surface at (x,z) that the player could stand on,
-       or null. feetH = absolute height of the player's feet; a deck far
-       above the feet (walking underneath) does not count. */
-    bridgeDeckAt: function (index, x, z, feetH) {
-      var key = Math.floor(x / index.cell) + ',' + Math.floor(z / index.cell);
-      var segs = index.bridgeGrid[key];
-      if (!segs) return null;
-      var best = null;
-      for (var i = 0; i < segs.length; i++) {
-        var s = segs[i];
-        var dx = s.bx - s.ax, dz = s.bz - s.az;
-        var len2 = dx * dx + dz * dz || 1;
-        var t = U.clamp(((x - s.ax) * dx + (z - s.az) * dz) / len2, 0, 1);
-        var px = s.ax + dx * t, pz = s.az + dz * t;
-        if (Math.hypot(x - px, z - pz) > s.hw) continue;
-        var deckH = U.lerp(s.ah, s.bh, t);
-        // On/near the deck (approach, standing, small hop), not under it.
-        if (feetH < deckH - 1.1) continue;
-        if (best === null || deckH > best) best = deckH;
+    }
+    function at(x,z,feet=Infinity) {
+      let height=-Infinity;
+      const faces=cells.get(key(x,z));
+      if(faces) for(const f of faces) {
+        const dx=x-f.x, dz=z-f.z;
+        const a=dx*f.t-dz*f.s, b=dz*f.u-dx*f.v;
+        if(a < -1e-7 || b < -1e-7 || a+b>1.0000001) continue;
+        const h=f.h+a*f.dh+b*f.eh;
+        if(!f.bridge || h<=feet+1.25) height=Math.max(height,h);
       }
-      return best;
-    },
+      return height;
+    }
+    return {add,at};
+  }
 
-    /* Absolute ground height at (x,z): terrain, or bridge deck if higher. */
-    groundAt: function (index, x, z, feetH) {
-      var terrain = index.hf.heightAt(x, z);
-      var deck = this.bridgeDeckAt(index, x, z, feetH);
-      if (deck !== null && deck > terrain + 0.25) return deck;
-      return terrain;
+  var Physics = H3D.Physics = {
+    createIndex: function (world,hf) {
+      const roads=surfaceGrid(), water=surfaceGrid();
+      H3D.Water.visitSurface(world,water.add);
+      return {hf,addRoad:roads.add,roadAt:roads.at,waterAt:water.at};
     },
-
-    /* Water body containing (x,z), or null (bbox prefilter + point-in-poly). */
-    waterAt: function (index, x, z) {
-      for (var i = 0; i < index.waters.length; i++) {
-        var w = index.waters[i];
-        if (x < w.minX || x > w.maxX || z < w.minZ || z > w.maxZ) continue;
-        if (this.pointInPoly(x, z, w.poly)) return w;
+    groundAt: function (index,x,z,feet) {
+      return Math.max(index.hf.heightAt(x,z),index.roadAt(x,z,feet));
+    },
+    waterAt: function (index,x,z) {
+      const level=index.waterAt(x,z);
+      return Number.isFinite(level) ? {level} : null;
+    },
+    deepWaterAt: function (index,x,z,feet) {
+      return index.waterAt(x,z)>this.groundAt(index,x,z,feet)+0.4;
+    },
+    safeSpawn: function (index,x,z) {
+      const h=index.hf;
+      x=U.clamp(x,h.minX,h.maxX);
+      z=U.clamp(z,h.minZ,h.maxZ);
+      if(index.waterAt(x,z)<=this.groundAt(index,x,z,Infinity)) return {x,z};
+      // Search outwards at roughly 2 m spacing, allowing bridge decks.
+      for(let r=2;r<=400;r+=2) {
+        for(let a=0;a<2*Math.PI;a+=2/r) {
+          const px=x+r*Math.cos(a), pz=z+r*Math.sin(a);
+          if(px<h.minX || px>h.maxX || pz<h.minZ || pz>h.maxZ) continue;
+          if(index.waterAt(px,pz)<=this.groundAt(index,px,pz,Infinity))
+            return {x:px,z:pz};
+        }
       }
-      return null;
-    },
-
-    /* Deep water that should block a walking player at feet height feetH:
-       inside a water polygon, level well above the bed, feet near/below
-       the surface. Shallow edges (wading) and flying are allowed. */
-    deepWaterAt: function (index, x, z, feetH) {
-      var w = this.waterAt(index, x, z);
-      if (!w) return null;
-      var bed = index.hf.heightAt(x, z);
-      if (w.level > bed + 0.4 && feetH < w.level + 0.3) return w;
       return null;
     }
   };
@@ -129,13 +96,20 @@
     },
     teleport: function (x, z, heightAboveGround) {
       var hf = this._hf;
-      x = U.clamp(x, hf.minX + 6, hf.maxX - 6);
-      z = U.clamp(z, hf.minZ + 6, hf.maxZ - 6);
+      x = U.clamp(x, hf.minX, hf.maxX);
+      z = U.clamp(z, hf.minZ, hf.maxZ);
+      if (!heightAboveGround) {
+        var safe = Physics.safeSpawn(this._index,x,z);
+        if (!safe) return;
+        x=safe.x; z=safe.z;
+      }
       var g = Physics.groundAt(this._index, x, z, Infinity);
       this.pos.set(x, g - H3D.Y0 + EYE + (heightAboveGround || 0), z);
       this.vy = 0; this.vel.set(0, 0, 0); this.grounded = !heightAboveGround;
     },
     setFly: function (f) {
+      if (this.fly && !f && Physics.deepWaterAt(this._index,this.pos.x,this.pos.z,Infinity))
+        this.teleport(this.pos.x,this.pos.z,0);
       this.fly = f; this.vy = 0;
       var btn = typeof document !== 'undefined' &&
                 document.getElementById('btnFly');
@@ -198,8 +172,8 @@
         }
         return false;
       }
-      var nx = U.clamp(oldX + this.vel.x * dt, hf.minX + 5, hf.maxX - 5);
-      var nz = U.clamp(oldZ + this.vel.z * dt, hf.minZ + 5, hf.maxZ - 5);
+      var nx = U.clamp(oldX + this.vel.x * dt, hf.minX, hf.maxX);
+      var nz = U.clamp(oldZ + this.vel.z * dt, hf.minZ, hf.maxZ);
       if (!blocked(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
       else if (!blocked(nx, oldZ)) { this.pos.x = nx; this.vel.z = 0; } // slide
       else if (!blocked(oldX, nz)) { this.pos.z = nz; this.vel.x = 0; } // slide
@@ -215,6 +189,9 @@
         if (input.downHeld) this.pos.y -= speed * 0.72 * dt;
         if (this.pos.y < groundY) this.pos.y = groundY;
         this.grounded = false;
+      } else if (this.grounded && this.vy <= 0 && this.pos.y-groundY <= 1.25) {
+        this.pos.y = groundY;
+        this.vy = 0;
       } else if (this.inWater && water) {
         // Buoyancy: sink slowly, float with feet ~0.9m under the surface.
         var floatEyeY = water.level - H3D.Y0 + EYE - 0.9;

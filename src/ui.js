@@ -27,8 +27,8 @@
     /* ---------- attribution (strings come from world.json) ---------- */
     _buildAttribution: function () {
       var lines = (this._world.meta && this._world.meta.attribution) || [];
-      var text = lines.join(' ');
-      document.getElementById('attrib').textContent = text;
+      var text = lines.join('. ') + '.';
+      document.getElementById('attrib').textContent = '© OpenStreetMap contributors · Copernicus WorldDEM-30';
       document.getElementById('titleFoot').textContent =
         'Real roads, hills and water. 1 unit = 1 metre. ' + text;
       document.getElementById('menuCredits').textContent = text +
@@ -257,6 +257,11 @@
 
     /* ---------- full map overlay: fit whole map, letterboxed ---------- */
     openMap: function () {
+      if (document.pointerLockElement) document.exitPointerLock();
+      this.zoom=1; this.offset=[0,0]; this.pick=null;
+      this._pointers.clear();
+      document.getElementById('spawn').disabled=true;
+      document.getElementById('mapHint').textContent='Pinch or scroll to zoom · Drag to pan · Tap a spot';
       document.getElementById('mapOverlay').classList.add('open');
       this.drawBigMap();
     },
@@ -277,12 +282,31 @@
       var hf = this._hf;
       var worldW = hf.maxX - hf.minX, worldH = hf.maxZ - hf.minZ;
       // Min scale = whole map fits (letterbox), never Math.max crop.
-      var scale = Math.min(w / worldW, h / worldH);
-      var ox = (w - worldW * scale) / 2, oy = (h - worldH * scale) / 2;
+      var scale = Math.min(w / worldW, h / worldH)*this.zoom;
+      function bound(v,gap) { return gap>=0 ? gap/2 : U.clamp(v,gap,0); }
+      var ox=bound(this.offset[0],w-worldW*scale), oy=bound(this.offset[1],h-worldH*scale);
+      this.offset=[ox,oy];
+      document.getElementById('zoomIn').disabled=this.zoom>=32;
+      document.getElementById('zoomOut').disabled=this.zoom<=1;
       this._mapFit = { scale: scale, ox: ox, oy: oy, dpr: dpr };
       g.fillStyle = '#0e3527'; g.fillRect(0, 0, w, h);
       if (this._mapCanvas) {
         g.drawImage(this._mapCanvas, ox, oy, worldW * scale, worldH * scale);
+      }
+      if(this.zoom>1) {
+        // Keep narrow paths and bridge decks crisp when picking a spawn.
+        g.save();
+        g.translate(ox-hf.minX*scale,oy-hf.minZ*scale);
+        g.scale(scale,scale);
+        g.lineCap=g.lineJoin='round';
+        for(const road of this._world.roads) {
+          g.strokeStyle=road.bridge ? '#fff' : H3D.Roads.classOf(road.type)==='main' ? '#efac47' : '#f6efdd';
+          g.lineWidth=Math.max(road.width,1.2*dpr/scale);
+          g.beginPath();
+          for(const p of road.pts) g.lineTo(p[0],p[1]);
+          g.stroke();
+        }
+        g.restore();
       }
       // Landmark labels with collision skip.
       g.font = '700 ' + (12 * dpr) + 'px system-ui';
@@ -291,6 +315,7 @@
       (this._bigPlaces || []).forEach(function (p) {
         var mx = ox + (p.x - hf.minX) * scale;
         var my = oy + (p.z - hf.minZ) * scale;
+        if(mx<0 || mx>w || my<0 || my>h) return;
         g.fillStyle = '#e9a13b';
         g.beginPath(); g.arc(mx, my, 4 * dpr, 0, 7); g.fill();
         var tw = g.measureText(p.name).width;
@@ -316,7 +341,14 @@
       g.beginPath(); g.arc(mx2, my2, 7 * dpr, 0, 7); g.fill(); g.stroke();
       g.fillStyle = '#fff'; g.font = '700 ' + (14 * dpr) + 'px system-ui';
       g.textAlign = 'center';
-      g.fillText('N', ox + worldW * scale - 14 * dpr, oy + 16 * dpr);
+      g.fillText('N', w-16*dpr, 18*dpr);
+      if(this.pick) {
+        const x=ox+(this.pick.x-hf.minX)*scale, y=oy+(this.pick.z-hf.minZ)*scale;
+        g.beginPath(); g.arc(x,y,10*dpr,0,Math.PI*2);
+        g.strokeStyle='#082d22'; g.lineWidth=6*dpr; g.stroke();
+        g.strokeStyle='#ffce57'; g.lineWidth=3*dpr; g.stroke();
+        g.beginPath(); g.arc(x,y,3*dpr,0,Math.PI*2); g.fill();
+      }
     },
     _wireBigMap: function () {
       var self = this;
@@ -327,19 +359,78 @@
         self.closeMap();
       });
       var canvas = document.getElementById('bigMap');
-      canvas.addEventListener('pointerdown', function (e) {
-        var fit = self._mapFit;
-        if (!fit) return;
-        var rect = canvas.getBoundingClientRect();
-        var cx = (e.clientX - rect.left) * fit.dpr;
-        var cy = (e.clientY - rect.top) * fit.dpr;
-        var x = self._hf.minX + (cx - fit.ox) / fit.scale;
-        var z = self._hf.minZ + (cy - fit.oy) / fit.scale;
-        if (x < self._hf.minX || x > self._hf.maxX ||
-            z < self._hf.minZ || z > self._hf.maxZ) return;
+      const pointers = this._pointers = new Map();
+      const hint = document.getElementById('mapHint');
+      const spawn = document.getElementById('spawn');
+      function point(e) {
+        const r=canvas.getBoundingClientRect();
+        return [(e.clientX-r.left)*self._mapFit.dpr,(e.clientY-r.top)*self._mapFit.dpr];
+      }
+      function transform(factor,from,to=from) {
+        const f=self._mapFit;
+        const zoom=U.clamp(self.zoom*factor,1,32);
+        const ratio=zoom/self.zoom;
+        self.zoom=zoom;
+        self.offset=[to[0]-(from[0]-f.ox)*ratio,to[1]-(from[1]-f.oy)*ratio];
+        self.drawBigMap();
+      }
+      function centre() { return [canvas.width/2,canvas.height/2]; }
+      document.getElementById('zoomIn').onclick=()=>transform(2,centre());
+      document.getElementById('zoomOut').onclick=()=>transform(.5,centre());
+      document.getElementById('fitMap').onclick=()=>transform(1/self.zoom,centre());
+      canvas.addEventListener('wheel',function(e) {
+        e.preventDefault();
+        transform(Math.exp(-e.deltaY*.002),point(e));
+      },{passive:false});
+      let tap=null;
+      canvas.onpointerdown=function(e) {
+        if(e.button!==0) return;
+        canvas.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId,point(e));
+        tap=pointers.size===1 ? point(e) : null;
+      };
+      function gesture() {
+        const [a,b]=pointers.values();
+        return b ? [[(a[0]+b[0])/2,(a[1]+b[1])/2],Math.hypot(a[0]-b[0],a[1]-b[1])] : [a,1];
+      }
+      canvas.onpointermove=function(e) {
+        if(!pointers.has(e.pointerId)) return;
+        const p=point(e);
+        if(tap && Math.hypot(p[0]-tap[0],p[1]-tap[1])<5*self._mapFit.dpr) return;
+        tap=null;
+        const [from,d]=gesture();
+        pointers.set(e.pointerId,p);
+        const [to,next]=gesture();
+        transform(next/Math.max(1,d),from,to);
+      };
+      canvas.onlostpointercapture=canvas.onpointercancel=function(e) {
+        pointers.delete(e.pointerId); tap=null;
+      };
+      canvas.onpointerup=function(e) {
+        if(!pointers.delete(e.pointerId) || !tap) return;
+        tap=null;
+        const [cx,cy]=point(e), f=self._mapFit, h=self._hf;
+        const x=h.minX+(cx-f.ox)/f.scale, z=h.minZ+(cy-f.oy)/f.scale;
+        if(x<h.minX || x>h.maxX || z<h.minZ || z>h.maxZ) return;
+        const p=self.pick=H3D.Physics.safeSpawn(H3D.Player._index,x,z);
+        spawn.disabled=!p;
+        const distance=p && Math.round(Math.hypot(p.x-x,p.z-z));
+        hint.textContent=!p ? 'Choose a spot closer to land' :
+          distance ? 'Safe landing marked '+distance+' m away' :
+          'Spot marked · Tap again to change it';
+        self.drawBigMap();
+      };
+      spawn.onclick=function() {
+        if(!self.pick) return;
         self.closeMap();
-        H3D.App.goTo(x, z, 900, 0.75);
-      });
+        H3D.App.setMode('fpv',false);
+        H3D.Player.setFly(false);
+        H3D.Player.teleport(self.pick.x,self.pick.z,0);
+        H3D.Player.pitch=H3D.Player.tpitch=-.12;
+        H3D.Terrain.evaluate(self.pick.x,self.pick.z,self.pick.x,self.pick.z);
+        H3D.Terrain.processQueue(6);
+        H3D.Roads.update(H3D.Player.pos);
+      };
     },
 
     /* ---------- nearest-place toast + coords ---------- */

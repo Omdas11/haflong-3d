@@ -1,5 +1,5 @@
 'use strict';
-/* Roads merged per 512m chunk into ONE mesh per chunk (vertex colours carry
+/* Roads merged per 256m chunk into ONE mesh per chunk (vertex colours carry
    casing / asphalt / dashes / bridge concrete / rails / piers), so a chunk
    costs a single draw call. Segments are assigned to chunks by midpoint;
    ribbons are built from the baked pts + width at y = h + 0.06.
@@ -7,7 +7,7 @@
 (function (root) {
   var H3D = root.H3D = root.H3D || {};
   var U = H3D.util;
-  var CHUNK = 512, CULL_DIST = 3400;
+  var CHUNK = 256, CULL_DIST = 3400;
 
   var MAIN = { trunk: 1, primary: 1, secondary: 1, tertiary: 1,
                trunk_link: 1, primary_link: 1, secondary_link: 1, tertiary_link: 1 };
@@ -101,7 +101,7 @@
       return 'path';
     },
 
-    init: function (scene, world, hf) {
+    init: async function (scene, world, hf, index) {
       initColours();
       this._mat = new THREE.MeshLambertMaterial({
         vertexColors: true, side: THREE.DoubleSide,
@@ -117,14 +117,22 @@
         }
         return builders[key].b;
       }
-      this._builderAt = builderAt;
+
       var lampPts = [];
       var roads = world.roads || [];
+      var start = performance.now();
+      async function yieldFrame() {
+        await new Promise(requestAnimationFrame);
+        start = performance.now();
+      }
       for (var n = 0; n < roads.length; n++) {
+        if (performance.now() - start > 6) await yieldFrame();
+        this.visitSurface(roads[n], index.addRoad);
         this._buildRoad(roads[n], hf, builderAt, lampPts);
       }
       this.meshes = [];
       for (var key in builders) {
+        if (performance.now() - start > 6) await yieldFrame();
         var entry = builders[key];
         var mesh = entry.b.build(this._mat);
         if (mesh) {
@@ -205,6 +213,15 @@
       }
     },
 
+    // Use the renderer's exact mitered edges, corner discs and quad diagonal.
+    visitSurface: function (road, visit) {
+      var sink = {
+        tri: function (a,b,c) { visit(a,b,c,road.bridge); },
+        quad: function (a,b,c,d) { sink.tri(a,b,c); sink.tri(a,c,d); }
+      };
+      this._buildRoad(road, null, function () { return sink; }, null);
+    },
+
     _buildRoad: function (road, hf, builderAt, lampPts) {
       var pts = road.pts || [];
       if (pts.length < 2) return;
@@ -213,19 +230,26 @@
       var frames = this._frames(pts);
       var bridge = !!road.bridge;
 
+      var outside;
       if (cls === 'main' || cls === 'minor') {
-        this._ribbon(frames, { width: width + (cls === 'main' ? 1.7 : 1.2),
+        outside = this._ribbon(frames, { width: width + (cls === 'main' ? 1.7 : 1.2),
           yOff: 0.03, colour: cls === 'main' ? C.mainCase : C.minorCase }, builderAt);
       }
       var surface = bridge ? C.deck
+        : /^(dirt|ground|unpaved|gravel|earth)$/.test(road.surface) ? C.path
         : cls === 'main' ? C.main
         : cls === 'minor' ? C.minor
         : road.type === 'steps' ? C.steps
         : (road.type === 'rail' || road.type === 'old_rail_trail') ? C.rail
         : C.path;
-      this._ribbon(frames, { width: width, yOff: 0.06,
+      var pavement = this._ribbon(frames, { width: width, yOff: 0.06,
         colour: surface, shadeVary: cls !== 'path' }, builderAt);
 
+      // Cover wedge gaps where two ways end at a shared node.
+      [0, frames.length - 1].forEach(function (i) {
+        if (road.nodes && road.nodes[i] != null)
+          this._disc(frames[i], width / 2, 0.06, surface, builderAt);
+      }, this);
       // Overlap discs at sharp joints so corners have no wedge gaps.
       for (var i = 1; i < frames.length - 1; i++) {
         var d1x = pts[i][0] - pts[i - 1][0], d1z = pts[i][1] - pts[i - 1][1];
@@ -237,6 +261,18 @@
         }
       }
 
+      // Close the cut edge down to the hillside without widening the road.
+      if (hf && !bridge) {
+        var rim = outside || pavement;
+        for (const edge of [rim.left,rim.right]) {
+          for (let j=1;j<edge.length;j++) {
+            const a=edge[j-1], b=edge[j];
+            const bottom=p=>[p[0],Math.min(p[1],hf.heightAt(p[0],p[2])-H3D.Y0)-1,p[2]];
+            builderAt((a[0]+b[0])/2,(a[2]+b[2])/2).quad(a,b,bottom(b),bottom(a),C.minorCase,.85);
+          }
+        }
+      }
+      if (!hf) return; // paint and railings are not walking surfaces
       if (cls === 'main' && !bridge) {
         // Edge lines + centre dashes (geometry, merged - no texture needed).
         var eo = width / 2 - 0.3;

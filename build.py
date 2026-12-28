@@ -14,6 +14,7 @@ channels carved, bridges kept as decks above ground.
 """
 import collections, gzip, json, math, os, shutil, struct, sys
 import numpy as np
+import subprocess
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 S, W, N, E = 25.140, 92.995, 25.190, 93.040
@@ -247,6 +248,9 @@ for r in roads:
         d_end = min(i, n-1-i) * 5.0
         t = min(1.0, d_end / 15.0)
         deck[i] = r['h'][i] * (1-t) + deck[i] * t
+    for i, point in enumerate(r['pts']):
+        if point[2] in node_h:
+            deck[i] = node_h[point[2]]
     r['h'] = deck
 
 # ------------------------------------------------------------------- water
@@ -281,29 +285,63 @@ for e in json.load(open(f'{ROOT}/data/osm-water.json'))['elements']:
     if o.get('hidden'): continue
     geom = e.get('geometry', [])
     if t.get('waterway') in ('river', 'stream', 'canal') and len(geom) > 1:
-        verts = []
-        for g in geom:
-            x, z = proj(g['lat'], g['lon'])
-            if x_min-50 <= x <= x_max+50 and z_min-50 <= z <= z_max+50:
-                verts.append((x, z, None))
-        if len(verts) < 2: continue
-        pts = resample(verts, 6.0)
-        width = float(o.get('width', t.get('width', 12 if t['waterway'] == 'river' else 4)))
-        r = {'id': e['id'], 'name': o.get('name', t.get('name', '')), 'width': width,
-             'pts': pts, 'h': np.array([base_at(p[0], p[1]) for p in pts])}
-        # smooth + gentle grade limit (channel must not climb steeply)
-        for _ in range(3):
-            k = np.array([1, 4, 6, 4, 1], float); k /= k.sum()
-            r['h'] = np.convolve(np.pad(r['h'], 2, mode='edge'), k, mode='valid')
-        rivers.append(r)
-    elif t.get('natural') == 'water' and len(geom) > 2:
+        # Clip each segment separately. Joining retained vertices across a
+        # trip outside the bbox would create a fictitious channel.
+        lines = []
+        for i, (a, b) in enumerate(zip(geom, geom[1:])):
+            start, end = (a['lat'], a['lon']), (b['lat'], b['lon'])
+            clip = clip_segment(start, end)
+            if clip is None: continue
+            def point(t):
+                loc = [v + t*(w-v) for v,w in zip(start, end)]
+                nid = e['nodes'][i+int(t)] if t in (0,1) else None
+                return (*proj(*loc), nid)
+            u, v = map(point, clip)
+            if not lines or lines[-1][-1] != u: lines.append([u])
+            lines[-1].append(v)
+        for line in lines:
+            pts = resample(line, 6.0)
+            if len(pts) < 2: continue
+            width = float(o.get('width', t.get('width', 12 if t['waterway'] == 'river' else 4)))
+            r = {'id': e['id'], 'name': o.get('name', t.get('name', '')), 'width': width,
+                 'pts': pts, 'h': np.array([base_at(p[0], p[1]) for p in pts])}
+            # smooth + gentle grade limit (channel must not climb steeply)
+            for _ in range(3):
+                k = np.array([1, 4, 6, 4, 1], float); k /= k.sum()
+                r['h'] = np.convolve(np.pad(r['h'], 2, mode='edge'), k, mode='valid')
+            rivers.append(r)
+    elif (t.get('natural') == 'water' or t.get('waterway') == 'riverbank'
+          or t.get('landuse') in ('reservoir', 'basin')):
+        if e['type'] == 'relation' or len(geom)<4 or geom[0] != geom[-1]:
+            raise ValueError(f"Review water rings before baking {e['type']}/{e['id']}")
+
         poly = [proj(g['lat'], g['lon']) for g in geom]
         if poly[0] == poly[-1]: poly = poly[:-1]
         shore = sorted(base_at(x, z) for x, z in poly)
         level = shore[max(0, int(len(shore) * 0.20))] + 0.2
         water.append({'id': e['id'], 'name': o.get('name', t.get('name', '')),
-                      'level': round(float(level), 2), 'poly': poly,
+                      'nodes': e['nodes'][:-1], 'level': round(float(level), 2), 'poly': poly,
                       'shore_min': round(shore[0], 1), 'shore_p50': round(shore[len(shore)//2], 1)})
+# OSM waterways run downstream. Pool adjacent violations to fit the
+# closest non-increasing profile, then propagate shared confluence levels.
+joins = collections.defaultdict(list)
+for river in rivers:
+    pools = []
+    for h in river['h']:
+        pools.append((h, 1))
+        while len(pools)>1 and pools[-2][0] < pools[-1][0]:
+            y,n = pools.pop()
+            x,m = pools.pop()
+            pools.append(((x*m+y*n)/(m+n), m+n))
+    river['h'] = np.repeat(*zip(*pools))
+    for i, (_, _, node) in enumerate(river['pts']):
+        if node is not None: joins[node].append((river['h'], i))
+for _ in range(len(rivers)+1):
+    for group in joins.values():
+        if len(group)<2: continue
+        level = min(h[i] for h,i in group)
+        for h,i in group: h[i] = level
+    for river in rivers: np.minimum.accumulate(river['h'], out=river['h'])
 print(f'water polygons {len(water)}, river/stream pieces {len(rivers)}')
 for w_ in water:
     print(f"  water {w_['name'] or '(unnamed)'} id={w_['id']} level {w_['level']} m "
@@ -372,6 +410,52 @@ for w_ in water:  # lake bed: stamp polygon boundary inward via segment stamps
     acc_t[j0:j1+1, i0:i1+1] += wgt*wgt*bed
     acc_max[j0:j1+1, i0:i1+1] = np.maximum(acc_max[j0:j1+1, i0:i1+1], wgt)
 H = apply_stamps(H, acc_w, acc_t, acc_max)
+
+# Protect bridge approaches from the fitted water surface. Propagate minimum
+# heights along connected ways with a distance-based slope bound so raising
+# an endpoint cannot introduce a vertical step in the adjoining street.
+import heapq
+edges = collections.defaultdict(list)
+levels = {}
+locations = {}
+for ri, road in enumerate(roads):
+    for i,(x,z,nid) in enumerate(road['pts']):
+        key = (nid,0) if nid is not None else (-ri-1,i)
+        locations[key] = (x,z)
+        h = road['h'][i]
+        if road['bridge']:
+            for body in water:
+                if min(math.hypot(x-a,z-b) for a,b in body['poly']) < 12:
+                    h = max(h,body['level']+1)
+        levels[key] = max(levels.get(key,h),h)
+        if i:
+            a,b,prev_id = road['pts'][i-1]
+            near_join = nid in junctions or prev_id in junctions
+            slope = .12 if near_join else (.8 if road['type'] in ('steps','footway','path') else .38)
+            delta = slope*math.hypot(x-a,z-b)
+            edges[key].append((prev,delta))
+            edges[prev].append((key,delta))
+        prev = key
+keys = list(levels)
+coords = np.array([locations[k] for k in keys])
+for rv in rivers:
+    for i,(x,z,_) in enumerate(rv['pts']):
+        nearby = np.flatnonzero((coords[:,0]-x)**2+(coords[:,1]-z)**2 < (rv['width']/2+5)**2)
+        for j in nearby:
+            levels[keys[j]] = max(levels[keys[j]], rv['h'][i]+1)
+queue = [(-h,k) for k,h in levels.items()]
+heapq.heapify(queue)
+while queue:
+    value,k = heapq.heappop(queue)
+    if -value < levels[k]: continue
+    for other,cost in edges[k]:
+        candidate = -value-cost
+        if candidate > levels[other]:
+            levels[other] = candidate
+            heapq.heappush(queue,(-candidate,other))
+for ri,road in enumerate(roads):
+    for i,(_,_,nid) in enumerate(road['pts']):
+        road['h'][i] = levels[(nid,0) if nid is not None else (-ri-1,i)]
 
 # 2) roads cut/fill (bridges excluded: decks fly over)
 acc_w = np.zeros_like(H); acc_t = np.zeros_like(H); acc_max = np.zeros_like(H)
@@ -450,7 +534,10 @@ KEEP = ('suburb','village','hamlet','school','college','hospital','marketplace',
         'place_of_worship','viewpoint','park','garden','museum','police','fire_station',
         'townhall','station','fuel','bank','post_office','stadium','sports_centre')
 for e in json.load(open(f'{ROOT}/data/osm-pois.json'))['elements']:
-    t = e.get('tags', {}); name = t.get('name', '').strip()
+    t = e.get('tags', {})
+    o = ov(e['type'], e['id'])
+    if o.get('hidden'): continue
+    name = o.get('name', t.get('name', '')).strip()
     if not name or name in seen: continue
     lat = e.get('lat', e.get('center', {}).get('lat'))
     lon = e.get('lon', e.get('center', {}).get('lon'))
@@ -459,7 +546,7 @@ for e in json.load(open(f'{ROOT}/data/osm-pois.json'))['elements']:
             or t.get('place') or t.get('railway') or '')
     if kind not in KEEP: continue
     x, z = proj(lat, lon)
-    places.append({'name': name, 'x': round(x, 1), 'z': round(z, 1), 'big': False})
+    places.append({'id': f"{e['type']}/{e['id']}", 'name': name, 'x': round(x, 1), 'z': round(z, 1), 'big': False})
     seen.add(name)
 best = {}
 for r in roads:
@@ -481,18 +568,19 @@ q = np.round((H - height_base) / 0.1).astype(np.int32)
 delta = np.diff(q, axis=1, prepend=np.zeros_like(q[:, :1]))  # col0 absolute, rest deltas
 delta = delta.astype('<i2')  # row-delta encoding, ~2.5x smaller gz
 raw = delta.tobytes()
-with gzip.open(f'{ROOT}/site/data/height.bin.gz', 'wb', compresslevel=9) as f:
-    f.write(raw)
-print(f'height.bin.gz {os.path.getsize(f"{ROOT}/site/data/height.bin.gz")} bytes '
+with open(f'{ROOT}/site/data/height.bin.gz', 'wb') as f:
+    f.write(gzip.compress(raw, mtime=0))
+print(f'Intermediate height.bin.gz {os.path.getsize(f"{ROOT}/site/data/height.bin.gz")} bytes '
       f'(raw {len(raw)}), base {height_base} m, step 0.1 m')
 
 world = {
     'meta': {
+        'schemaVersion': 1,
         'originLat': LAT0, 'originLon': LON0, 'bbox': [S, W, N, E],
         'grid': {'x0': X0, 'z0': Z0, 'dx': DX, 'nx': NX, 'nz': NZ,
                  'heightFile': 'data/height.bin.gz',
                  'heightBase': height_base, 'heightScale': 0.1,
-                 'encoding': 'row-delta-i16'},
+                 'encoding': 'row-delta-i16', 'detailMask': 'u8-per-grid-point'},
         'attribution': [
             'Roads, water, places: (c) OpenStreetMap contributors, ODbL',
             glo['attribution'],
@@ -505,14 +593,15 @@ world = {
                   'junctions': len(junctions)},
     },
     'roads': [{'id': r['id'], 'type': r['type'], 'name': r['name'], 'ref': r['ref'],
+               'surface': r['surface'], 'nodes': [p[2] for p in r['pts']],
                'bridge': r['bridge'], 'layer': r['layer'], 'width': r['width'],
                'pts': [[round(p[0], 1), round(p[1], 1), round(float(r['h'][i]), 2)]
                        for i, p in enumerate(r['pts'])]} for r in roads],
     'water': [{'id': w_['id'], 'name': w_['name'], 'level': w_['level'],
-               'poly': [[round(x, 1), round(z, 1)] for x, z in w_['poly']],
+               'nodes': w_['nodes'], 'poly': [[round(x, 1), round(z, 1)] for x, z in w_['poly']],
                'tris': [round(v, 1) for tri in earclip(w_['poly']) for v in tri]}
               for w_ in water],
-    'rivers': [{'id': rv['id'], 'name': rv['name'], 'width': rv['width'],
+    'rivers': [{'id': rv['id'], 'name': rv['name'], 'width': rv['width'], 'nodes': [p[2] for p in rv['pts']],
                 'pts': [[round(p[0], 1), round(p[1], 1), round(float(rv['h'][i]), 2)]
                         for i, p in enumerate(rv['pts'])]} for rv in rivers],
     'places': places,
@@ -534,6 +623,8 @@ for r in roads:
         if g > 0.30: g30 += d
 print(f'drivable grade after bake: {100*g12/tot:.1f}% of length >12%, {100*g30/tot:.1f}% >30%')
 
+# Use the same triangle generator as the game for final clearance.
+subprocess.run(['node', f'{ROOT}/tools/surfaces.js', '--bake'], check=True)
 # assemble site/
 for name in ('index.html',):
     src = f'{ROOT}/{name}'

@@ -10,7 +10,7 @@ in the browser, built phase by phase from open data + local knowledge. Owner: Om
 portrait, ThinkPad X270). Live at https://haflong-3d.pages.dev (Cloudflare Pages, direct
 upload of `site/`). Full spec: `docs/phase-plan.md` (owner-approved 2026-12-28).
 
-Phases: 1 terrain/roads/water correct (done 2026-12-28, no buildings/trees/satellite),
+Phases: 1 terrain/roads/water correct (awaiting Om’s walking tests, no buildings/trees/satellite),
 2 game controls + performance HUD + gamified UI, 3 low-poly buildings, 4 mod packs
 (data-only, never JavaScript). Do ONE phase per session; at the end report what changed,
 what you measured and what you could not verify, then stop for Om to test.
@@ -26,10 +26,10 @@ its use 2026-12-28; read as text, do not run its scripts).
 - `index.html` + `src/*.js` - plain-script modules, global `H3D` namespace, no bundler.
   Three.js r128 from `lib/three.min.js` (served from repo, MIT). Keep r128 unless you can
   show a need to change.
-- `build.py` - build-time bake (numpy): Copernicus GLO-30 -> 4 m heightfield, road profile
+- `build.py` - build-time bake (NumPy and Node.js 18+): Copernicus GLO-30 -> 4 m heightfield, road profile
   smoothing + shared junction heights, terrain cut/fill (9 m shoulders + corridor cap),
   lake-bed/river carve + water cap, bridge decks. Writes `site/data/world.json` +
-  `site/data/height.bin.gz` (Int16 decimetres, row-delta) and assembles `site/`.
+  `site/data/height.bin.gz` (Int16 decimetres, row-delta, followed by a uint8 detail mask) and assembles `site/`.
 - `tools/fetch_osm.py` (Overpass, highways/water incl. relations/POIs, IDs preserved),
   `tools/fetch_dem.py` (GLO-30 tiles -> `data/glo30.json`, needs rasterio),
   `tools/check_world.py` (automated check: no road surface below terrain).
@@ -38,7 +38,7 @@ its use 2026-12-28; read as text, do not run its scripts).
 - Rendering and player physics sample the SAME heightfield triangles (cell a-b-d / a-d-c
   diagonal). Do not introduce a second height source.
 - Terrain chunks 256 m / 3 LODs / skirts / time-sliced build queue; roads merged per
-  512 m chunk. Keep draw calls < ~150 and no long frame stalls.
+  256 m chunk. Keep draw calls < ~150 and no long frame stalls.
 
 ## Hard rules
 
@@ -62,7 +62,13 @@ its use 2026-12-28; read as text, do not run its scripts).
 ## Verify before claiming done
 
 1. `python3 build.py` - check printed counts and sizes.
-2. `python3 tools/check_world.py` - must exit 0 (0 road samples below terrain).
+2. `python3 tools/check_world.py` must exit 0. This runs tools/surfaces.js,
+   walk.js and lod.js. Check the final grid after the correction pass, including
+   bridge decks, all shared nodes, water, and the three terrain detail levels.
+   Keep meta.schemaVersion, way IDs and point-aligned node IDs stable.
 3. `node --check` every `src/*.js`.
-4. Deploy `site/` only with go-ahead, then visually check live: title -> orbit -> menu ->
+4. Test Open Map from title and minimap. Pinch or wheel, pan, Fit, select,
+   confirm Spawn here, and try a lake. Use docs/walk-test.md for local sign-off.
+   Stop for Om before Phase 2. No device FPS claims from browser emulation.
+5. Deploy `site/` only with go-ahead, then visually check live: title -> orbit -> menu ->
    map -> FPV, portrait and landscape. A blank canvas with working buttons is a failure.
